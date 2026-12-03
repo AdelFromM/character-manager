@@ -1338,7 +1338,7 @@ const SKILLS = [
   ["stealth", "Скрытность", "dex"], ["persuasion", "Убеждение", "cha"], ["animals", "Уход за животными", "wis"]
 ];
 const CLASSES = ["Бард", "Варвар", "Воин", "Волшебник", "Друид", "Жрец", "Колдун", "Кровавый охотник", "Монах", "Паладин", "Плут", "Следопыт", "Чародей"];
-const SPECIES = ["Аасимар", "Гном", "Голиаф", "Дварф", "Драконорождённый", "Орк", "Полурослик", "Тифлинг", "Человек", "Эльф"];
+const SPECIES = ["Аасимар", "Гном", "Голиаф", "Дварф", "Драконорождённый", "Кованый", "Орк", "Полурослик", "Тифлинг", "Человек", "Эльф"];
 const BACKGROUNDS = ["Аколит", "Артист", "Мудрец", "Моряк", "Отшельник", "Писарь", "Преступник", "Проводник", "Путешественник", "Ремесленник", "Солдат", "Стражник", "Торговец", "Фермер", "Шарлатан", "Дворянин"];
 const ALIGNMENTS = ["Законно-добрый", "Нейтрально-добрый", "Хаотично-добрый", "Законно-нейтральный", "Нейтральный", "Хаотично-нейтральный", "Законно-злой", "Нейтрально-злой", "Хаотично-злой"];
 const GEMS = [["amethyst", "Аметист"], ["sapphire", "Сапфир"], ["emerald", "Изумруд"], ["ruby", "Рубин"], ["topaz", "Топаз"], ["aqua", "Аквамарин"]];
@@ -1397,7 +1397,8 @@ const PIP_ICONS = {
   hourglass: ["Песочные часы", '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>'],
   star: ["Звезда", '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/>']
 };
-const PIP_SETS = [["", "Знак персонажа"], ...Object.entries(PIP_ICONS).map(([k, v]) => [k, v[0]]), ["fire,air,earth,water", "Четыре стихии"]];
+const ZUMA_MASK_PIPS = "fire,air,water,earth";
+const PIP_SETS = [["", "Знак персонажа"], ...Object.entries(PIP_ICONS).map(([k, v]) => [k, v[0]]), [ZUMA_MASK_PIPS, "Четыре стихии"], ["fire,air,earth,water", "Четыре стихии (земля перед водой)"]];
 const pipClean = (v) => String(v || "").split(",").map((x) => x.trim()).filter((x) => PIP_ICONS[x]).slice(0, 20).join(",");
 function pipMark(c, pip, idx) {
   const ks = pipClean(pip).split(",").filter(Boolean);
@@ -1428,7 +1429,7 @@ function blankCharacter() {
   return {
     id: uid(), schema: SCHEMA, createdAt: Date.now(), updatedAt: Date.now(), example: false,
     gem: GEMS[Math.floor(Math.random() * GEMS.length)][0], icon: "crystal",
-    name: "", player: "", species: "", cls: "", subclass: "", level: 1, background: "", alignment: "",
+    name: "", player: "", species: "", size: "", creatureType: "", cls: "", subclass: "", edition: "2024", level: 1, background: "", alignment: "",
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     saveProf: [], skills: {},
     hp: { max: 10, current: 10, temp: 0, sac: 0 },
@@ -1470,6 +1471,67 @@ function normFt(f) {
   const dur = clamp(Math.round(num(f.dur)), 0, 9999); if (dur) o.dur = dur;
   return o;
 }
+
+const ZUMA_OFFERING_TEXT = "Starting 2nd level, you can infuse your weapons with the dark power in your blood. As a bonus action, you can make a Vital Sacrifice and let blood flow onto a weapon you are wielding.\n\nChoose acid, cold, fire, lightning, or poison damage. For 1 hour, that weapon is empowered with sinister energies, and whenever you deal damage with it, it deals bonus damage of the type you chose equal to your Rite Die.";
+const ZUMA_MASK_SPELLS = [
+  "Огонь — Палящий луч • действие, 120 фт, мгновенно\nТри луча по одной или нескольким целям. Для каждого луча сделайте отдельный бросок дальнобойной атаки заклинанием. Попадание наносит 2к6 урона огнём.",
+  "Воздух — Пылевой вихрь • действие, 60 фт, концентрация до 1 минуты\nВихрь занимает куб 5 фт. Существо, закончившее ход в пределах 5 фт от вихря, совершает спасбросок Силы. При провале оно получает 1к8 дробящего урона и отталкивается на 10 фт. При успехе получает половину урона и остаётся на месте. Бонусным действием вихрь можно переместить на 30 фт. Над песком, пылью, землёй или мелким гравием он создаёт сильно заслоняющее обзор облако радиусом 10 фт до начала вашего следующего хода.",
+  "Вода — Стена воды • действие, 60 фт, концентрация до 10 минут\nСоздайте стену до 30 фт в длину, 10 фт в высоту и 1 фт в толщину либо кольцо до 20 фт в диаметре, 20 фт в высоту и 1 фт в толщину. Пространство стены считается труднопроходимой местностью. Дальнобойные атаки оружием сквозь неё совершаются с помехой, а проходящий сквозь стену огонь наносит половину урона. Заклинание с уроном холодом замораживает участок от 5 фт: КД 5 и 15 хитов. Разрушенный участок не заполняется водой заново.",
+  "Земля — Взрыв земли • действие, 120 фт, мгновенно\nЗемля взрывается кубом 20 фт с центром в выбранной точке на земле. Существа в области совершают спасбросок Ловкости и получают 3к12 дробящего урона при провале или половину при успехе. Земля остаётся труднопроходимой, пока её не расчистят. Ручная расчистка каждого участка 5 × 5 фт занимает не менее 1 минуты."
+].join("\n\n");
+
+const isCrimsonOffering = (e) => e.ref === "cf-bloodhunter-crimson-offering" || /^(crimson offering|багровое подношение)(\s*\(|$)/i.test(e.name.trim());
+const isSpectralNature = (e) => e.ref === "cf-salt-iron-spectral-nature" || /^(spectral nature|призрачная форма)(\s*\(|$)/i.test(e.name.trim());
+const isBladeWard = (e) => /^(blade ward|защита от оружия)(\s*\(|$)/i.test(e.name.trim());
+const BLADE_WARD = { i: "blade-ward", n: "Blade Ward", r: "Защита от оружия", cc: true, du: "Concentration, up to 1 minute" };
+const BLADE_WARD_TEXT = "Концентрация, до 1 минуты. Пока действует заговор, существа вычитают 1к4 из бросков атаки против вас.";
+
+function updateZumaSheet(c, raw) {
+  if (raw?.zumaRulesUpdated !== true && c.id !== "zuma-notion" && !(c.name.trim() === "Зума" && c.cls === "Кровавый охотник" && c.subclass.toLowerCase() === "орден соли и железа")) return;
+  const ward = c.features.find(isBladeWard);
+  if (ward) {
+    ward.dur ??= spellRounds(BLADE_WARD);
+    ward.desc ||= BLADE_WARD_TEXT;
+  }
+  if (raw?.zumaRulesUpdated === true) { c.zumaRulesUpdated = true; return; }
+
+  let offering = c.features.find(isCrimsonOffering);
+  if (!offering) { offering = normFt({ name: "Crimson Offering (Багровое подношение)" }); c.features.push(offering); }
+  if (/^багровое подношение$/i.test(offering.name.trim())) offering.name = "Crimson Offering (Багровое подношение)";
+  offering.desc = ZUMA_OFFERING_TEXT;
+  offering.dur = 600;
+  if (!offering.uses && c.level >= 6) { offering.uses = 1; offering.reset = "short"; }
+
+  const spectral = c.features.find(isSpectralNature);
+  if (spectral) {
+    if (c.level < 18) spectral.dur = c.level >= 13 ? 600 : c.level >= 7 ? 10 : 1;
+    if (!spectral.desc) spectral.desc = "Бонусным действием примите призрачную форму. В ней вы сопротивляетесь дробящему, колющему и рубящему урону от немагических и непосеребрённых атак и можете проходить сквозь существ и объекты как по труднопроходимой местности. Если вы закончите перемещение внутри существа или объекта, вас вытолкнет в ближайшее свободное пространство. Вы получите 1к10 урона силовым полем за каждые 5 футов этого перемещения.\n\nФорма длится до конца текущего хода, с 7-го уровня — 1 минуту, с 13-го — 1 час, с 18-го — бессрочно. Форму можно завершить бонусным действием. Число использований равно модификатору Телосложения (минимум 1). Они восстанавливаются после долгого отдыха. Форму можно принять снова за Жизненную жертву.";
+  }
+
+  for (const item of c.inventory) {
+    const name = item.name.trim().toLowerCase().replaceAll("ё", "е");
+    const mask = name === "маска четырех стихий";
+    if (!mask && name !== "камень великой удачи") continue;
+    if (item.k === "gear") { item.k = "magic"; if (item.icon === CAT_ICON.gear) item.icon = CAT_ICON.magic; }
+    item.chargesWhenEquipped = true;
+    item.charges = 4;
+    item.chargesUsed = clamp(item.chargesUsed, 0, 4);
+    if (mask) {
+      const oldPips = item.pip.split(",");
+      const spent = new Set((itemSpent(item) || []).map((index) => oldPips[index % oldPips.length]));
+      item.pip = ZUMA_MASK_PIPS;
+      const elements = ZUMA_MASK_PIPS.split(",");
+      const remaining = elements.map((_, index) => index).reverse();
+      const preserved = remaining.filter((index) => spent.has(elements[index]));
+      item.spent = preserved.concat(remaining.filter((index) => !preserved.includes(index)))
+        .slice(0, item.chargesUsed).sort((a, b) => a - b).join(",");
+      item.notes = [item.notes, ZUMA_MASK_SPELLS].filter(Boolean).join("\n\n");
+    } else if (!item.pip) {
+      item.pip = "clover";
+    }
+  }
+  c.zumaRulesUpdated = true;
+}
 function setRite(e, on) { e.rite = on; if (!on) { delete e.ex; delete e.temp; return; } e.ex = !!e.ex; e.uses = e.ex ? 2 : 1; e.used = clamp(num(e.used), 0, e.uses); }
 function pickRite(c, list, i) {
   const t = c[list][i]; if (!t || !t.rite) return;
@@ -1491,7 +1553,7 @@ function riteModal() {
     return `<div class="scrim" data-action="close-modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
       <div class="modal-h"><div class="rite-modal-h"><span class="it-preview" style="width:40px;height:40px">${itemIco(x.icon)}</span><h2 id="mt">${esc(x.name)}</h2></div>${close}</div>
       ${x.charges ? `<div class="rite-box"><span class="lbl">Заряды: ${x.charges - x.chargesUsed}/${x.charges}</span>
-        <div class="res-p">${pipRow(x.charges, x.chargesUsed, (on) => `data-action="inv-charge" data-id="${x.id}" aria-label="${esc(x.name)}: ${on ? "потратить заряд" : "вернуть заряд"}"`, x.pip, itemSpent(x))}</div></div>` : ""}
+        <div class="res-p">${itemChargePips(x)}</div></div>` : ""}
       <div class="stext">${mdText(x.notes || "Описания нет.")}</div>
       <div class="row-end"><button class="btn ghost" data-action="close-modal">Закрыть</button></div>
     </div></div>`;
@@ -1501,6 +1563,10 @@ function riteModal() {
   const left = e.uses - num(e.used), ref = e.ref ? featById[e.ref] : null;
   const pips = num(e.uses) > 0 ? `<div class="res-p">${pipRow(e.uses, num(e.used), (on) => `data-action="ft-use" data-list="${m.list}" data-i="${m.i}" aria-label="${esc(e.name)}: ${on ? "потратить" : "вернуть"}"`, e.pip)}</div>` : "";
   const resetTxt = e.reset === "short" ? "короткий или долгий отдых" : "долгий отдых";
+  const activation = c.zumaRulesUpdated && (isCrimsonOffering(e) || isSpectralNature(e) || isBladeWard(e))
+    ? left > 0 ? `<button class="btn primary" data-action="ft-use" data-list="${m.list}" data-i="${m.i}" data-avail="1">Активировать</button>`
+      : c.combat.on && e.dur ? `<button class="btn" data-action="cbt-fx-add" data-n="${esc(e.name)}">Запустить таймер без траты ресурса</button>` : ""
+    : "";
   return `<div class="scrim" data-action="close-modal-bg"><div class="modal ${riteCls(e)}" role="dialog" aria-modal="true" aria-labelledby="mt">
     <div class="modal-h"><div class="rite-modal-h">${e.rite ? riteIco(e) : ico("star")}<h2 id="mt">${esc(e.name || "Умение")}</h2></div>${close}</div>
     ${e.rite ? `<div class="rite-box">
@@ -1509,8 +1575,8 @@ function riteModal() {
       <div class="rite-row"><button class="check ${e.temp ? "on" : ""}" data-action="rite-temp" data-list="${m.list}" data-i="${m.i}" aria-pressed="${!!e.temp}"><span class="box">${ico("check")}</span>Временный обряд</button></div>
       <p class="hint">Избранный обряд выбирается после долгого отдыха и даёт 2 использования, остальные по 1. Восстановление: ${resetTxt}.</p>
     </div>` : pips ? `<div class="rite-box"><span class="lbl">Осталось: ${left}/${e.uses} · ${resetTxt}</span>${pips}</div>` : ""}
-    <div class="stext" ${e.ref ? 'lang="en"' : ""}>${ref ? mdText(ref.d) : mdText(e.desc || "Описания нет.")}</div>
-    <div class="row-end"><button class="btn ghost" data-action="close-modal">Закрыть</button></div>
+    <div class="stext" ${e.ref ? 'lang="en"' : ""}>${mdText(e.desc || ref?.d || "Описания нет.")}</div>
+    <div class="row-end">${activation}<button class="btn ghost" data-action="close-modal">Закрыть</button></div>
   </div></div>`;
 }
 function normalize(raw) {
@@ -1554,6 +1620,9 @@ function normalize(raw) {
   c.sketches = normSketches(c.sketches);
   c.pins = Array.isArray(c.pins) ? [...new Set(c.pins.filter((x) => typeof x === "string" && /^(sk|sv):[a-z]+$/.test(x)))].slice(0, 18) : [];
   c.schema = SCHEMA;
+  c.edition = c.edition === "2014" ? "2014" : "2024";
+  if (c.edition === "2024" && classKey(c) === "druid" && isObj(raw?.druid)) c.druid = druidChoices(raw.druid);
+  updateZumaSheet(c, raw);
   return c;
 }
 function exampleCharacter() {
@@ -1599,7 +1668,11 @@ function exampleCharacter() {
 const mod = (s) => Math.floor((num(s, 10) - 10) / 2);
 const profBonus = (c) => 2 + Math.floor((clamp(num(c.level, 1), 1, 20) - 1) / 4);
 const saveBonus = (c, k) => mod(c.abilities[k]) + (c.saveProf.includes(k) ? profBonus(c) : 0);
-const skillBonus = (c, key) => { const s = SKILLS.find((x) => x[0] === key); return mod(c.abilities[s[2]]) + profBonus(c) * (c.skills[key] || 0); };
+const skillBonus = (c, key) => {
+  const s = SKILLS.find((x) => x[0] === key);
+  const magician = c.druid?.order === "magician" && (key === "arcana" || key === "nature");
+  return mod(c.abilities[s[2]]) + profBonus(c) * (c.skills[key] || 0) + (magician ? Math.max(1, mod(c.abilities.wis)) : 0);
+};
 const initiative = (c) => mod(c.abilities.dex) + num(c.initBonus);
 const passive = (c, key) => 10 + skillBonus(c, key);
 /* ---------- Conditions (PHB 2024) ---------- */
@@ -1691,7 +1764,7 @@ function calc(key, c) {
     default: return "";
   }
 }
-const headline = (c) => [c.species, [c.cls, c.subclass && `(${c.subclass})`].filter(Boolean).join(" ")].filter(Boolean).join(" · ") || "Без вида и класса";
+const headline = (c) => [c.species, [c.cls, c.subclass && `(${druidCircleName(c.subclass)})`].filter(Boolean).join(" ")].filter(Boolean).join(" · ") || "Без вида и класса";
 
 /* ---------- State ---------- */
 const state = {
@@ -2283,6 +2356,8 @@ function mainTab(c) {
         ${field("Подкласс", "subclass", c.subclass, { ph: "с 3-го уровня" })}
         ${field("Уровень", "level", c.level, { type: "number", min: 1, max: 20 })}
         ${field("Вид", "species", c.species, { list: "dl-species", ph: "Эльф" })}
+        ${c.species === "Кованый" ? field("Размер", "size", c.size, { ph: "Маленький или Средний" }) : ""}
+        ${c.creatureType ? `<div class="stat"><span class="lbl">Тип существа</span><span>${esc(c.creatureType)}</span></div>` : ""}
         ${field("Предыстория", "background", c.background, { list: "dl-bg", ph: "Своя или из списка" })}
         ${field("Мировоззрение", "alignment", c.alignment, { list: "dl-align" })}
         ${field("Игрок", "player", c.player, { ph: "Ваше имя" })}
@@ -2433,6 +2508,7 @@ function blankItem(k = "gear") {
 function normItem(x) {
   const b = blankItem(CAT_RU[x && x.k] ? x.k : "gear");
   const it = deepMerge(b, x);
+  if (x.chargesWhenEquipped === true) it.chargesWhenEquipped = true;
   if (typeof x.id === "string") it.id = x.id;
   if (!ITEM_ICONS[it.icon]) it.icon = CAT_ICON[it.k] || "bag";
   it.pip = pipClean(it.pip);
@@ -2449,7 +2525,7 @@ function computedAC(c) {
   const shields = c.inventory.filter((x) => x.equipped && x.k === "shield");
   let ac = armor ? num(armor.ac) + (armor.armorType === "heavy" ? 0 : armor.armorType === "medium" ? Math.min(dex, 2) : dex) : 10 + dex;
   for (const s of shields.slice(0, 1)) ac += num(s.ac);
-  return ac;
+  return ac + (c.species === "Кованый" ? 1 : 0);
 }
 function weaponAttack(c, w) {
   const str = mod(c.abilities.str), dex = mod(c.abilities.dex), p = w.props || [];
@@ -2509,7 +2585,7 @@ function inventoryBlock(c) {
           ${x.k === "weapon" ? `<div><dt>Атака</dt><dd>${sign(weaponAttack(c, x).hit)}, ${esc(weaponAttack(c, x).dmg)} ${esc(x.dt)}</dd></div>` : ""}
           ${x.k === "armor" ? `<div><dt>Доспех</dt><dd>${esc(ARMOR_TYPES.find((t) => t[0] === x.armorType)?.[1] || "")}</dd></div>` : ""}
         </dl>
-        ${x.charges ? `<div class="charges"><span class="lbl">Заряды</span>${pipRow(x.charges, x.chargesUsed, (on) => `data-action="inv-charge" data-id="${x.id}" aria-label="Заряд: ${on ? "потратить" : "вернуть"}"`, x.pip, itemSpent(x))}</div>` : ""}
+        ${x.charges ? `<div class="charges"><span class="lbl">Заряды</span>${itemChargePips(x)}</div>` : ""}
         ${x.notes ? `<div class="stext">${x.notes.split("\n").map((p) => `<p>${esc(p)}</p>`).join("")}</div>` : ""}
         <div class="row-end"><button class="btn sm" data-action="item-edit" data-id="${x.id}">Изменить</button><button class="btn sm danger" data-action="inv-remove" data-id="${x.id}">${ico("trash")}Убрать</button></div>
       </div>` : ""}
@@ -2646,18 +2722,37 @@ function timeShort(t) {
   return t.replace(/(\d+) minutes?/, "$1 мин").replace(/(\d+) hours?/, "$1 ч");
 }
 
+let localCatalogsLoading;
+async function loadCatalog(filename) {
+  if (location.protocol !== "file:") {
+    const response = await fetch(filename);
+    if (!response.ok) throw new Error(`${filename}: ${response.status}`);
+    return response.json();
+  }
+  localCatalogsLoading ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "catalogs.local.js";
+    script.onload = () => { script.remove(); resolve(window.characterManagerLocalCatalogs); };
+    script.onerror = () => { script.remove(); reject(new Error("Не удалось открыть catalogs.local.js")); };
+    document.head.append(script);
+  }).catch((error) => { localCatalogsLoading = undefined; throw error; });
+  const catalogs = await localCatalogsLoading;
+  if (!Array.isArray(catalogs?.[filename])) throw new Error(`Нет справочника ${filename}`);
+  return catalogs[filename];
+}
+
 let SPELLS = null, spellsErr = false, spellsLoading = null;
 const spellById = {};
 function loadSpells() {
   if (SPELLS || spellsLoading) return spellsLoading;
-  spellsLoading = fetch("spells.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((list) => {
-    SPELLS = list; for (const s of list) spellById[s.i] = s;
+  spellsLoading = loadCatalog("spells.json").then((list) => {
+    spellsErr = false; SPELLS = list; for (const s of list) spellById[s.i] = s;
     render();
   }).catch(() => { spellsErr = true; spellsLoading = null; render(); });
   return spellsLoading;
 }
 
-const sb = { q: "", cls: null, levels: [], school: "", time: "", ritual: false, conc: "", limit: 50, open: null };
+const sb = { q: "", cls: null, source: "", levels: [], school: "", time: "", ritual: false, conc: "", limit: 50, open: null };
 const spUi = { open: null, castFor: null, edit: false };
 
 function slotsBlock(c) {
@@ -2711,8 +2806,10 @@ function spellsTab(c) {
   if (!SPELLS && !spellsErr) loadSpells();
   const ab = castAbility(c);
   const XS = condState(c);
-  const known = c.spellcasting.spells;
+  const known = effectiveKnownSpells(c);
   const prepared = known.filter((x) => x.p === true).length, alwaysN = known.filter((x) => x.p === 2 && spellById[x.i]?.l > 0).length;
+  const druid = c.edition === "2024" && classKey(c) === "druid";
+  const cantrips = known.filter((x) => !x.granted && spellById[x.i]?.l === 0).length;
   let list = "";
   if (!SPELLS) list = spellsErr ? `<p class="err">Не удалось загрузить справочник заклинаний. Обновите страницу.</p>` : `<p class="muted-s">Загружаем справочник…</p>`;
   else if (!known.length) list = `<div class="empty-s">${ico("wand")}<p>В книге пока пусто. Откройте справочник и добавьте заклинания.</p></div>`;
@@ -2737,6 +2834,7 @@ function spellsTab(c) {
     <section class="panel">
       <div class="eyebrow"><i></i>Книга заклинаний</div>
       <div><button class="btn primary" data-action="spell-browser">${ico("search")}Справочник заклинаний</button></div>
+      ${druid && SPELLS ? `<p class="hint">Заговоры на выбор: ${cantrips}/${druidCantrips(c.level, c.druid?.order)}. Подготовленные заклинания на выбор: ${prepared}/${DRUID_PREPARED[c.level - 1]}.</p>` : ""}
       ${list}
     </section>
   </div>`;
@@ -2800,12 +2898,12 @@ function mySpellRow(c, k, s) {
     </div>` : "";
   return `<div class="srow ${open ? "open" : ""}">
     <div class="srow-main">
-      ${s.l > 0 ? `<button class="prep" data-action="spell-prep" data-i="${s.i}" aria-pressed="${!!k.p}" title="${prepTitle(k)}. Нажмите, чтобы изменить" aria-label="${prepTitle(k)}"><span class="pip ${prepPip(k)}"></span></button>` : `<span class="prep"><span class="pip x2"></span></span>`}
+      ${s.l > 0 && !k.granted ? `<button class="prep" data-action="spell-prep" data-i="${s.i}" aria-pressed="${!!k.p}" title="${prepTitle(k)}. Нажмите, чтобы изменить" aria-label="${prepTitle(k)}"><span class="pip ${prepPip(k)}"></span></button>` : `<span class="prep" title="${k.granted ? "Заклинание от умения друида" : "Заговор"}"><span class="pip x2"></span></span>`}
       <button class="sname" data-action="spell-toggle" data-i="${s.i}" aria-expanded="${open}"><b>${esc(s.n)}</b><span>${esc(s.r)}</span></button>
       <div class="sbadges">${spellBadges(s)}</div>
       <div class="sbtns">
         ${s.l > 0 ? `<button class="btn sm" data-action="spell-cast" data-i="${s.i}">Сотворить</button>` : ""}
-        <button class="icon-btn sm" data-action="spell-remove" data-i="${s.i}" aria-label="Убрать из книги">${ico("x")}</button>
+        ${k.granted ? "" : `<button class="icon-btn sm" data-action="spell-remove" data-i="${s.i}" aria-label="Убрать из книги">${ico("x")}</button>`}
       </div>
     </div>
     ${castUi}
@@ -2817,6 +2915,7 @@ function filteredSpells() {
   const q = sb.q.trim().toLowerCase();
   return SPELLS.filter((s) =>
     (!sb.cls || s.c.includes(sb.cls)) &&
+    (!sb.source || s.src === sb.source) &&
     (!sb.levels.length || sb.levels.includes(s.l)) &&
     (!sb.school || s.s === sb.school) &&
     (!sb.time || s.tc === sb.time) &&
@@ -2827,7 +2926,8 @@ function filteredSpells() {
 function browserResults() {
   const c = current();
   if (!SPELLS) return spellsErr ? `<p class="err">Не удалось загрузить справочник.</p>` : `<p class="muted-s">Загружаем…</p>`;
-  const have = new Set(c.spellcasting.spells.map((x) => x.i));
+  const known = effectiveKnownSpells(c);
+  const have = new Map(known.map((x) => [x.i, x]));
   const all = filteredSpells(), list = all.slice(0, sb.limit);
   return `<div class="sb-count">${all.length ? `Найдено: ${all.length}` : "Ничего не найдено. Ослабьте фильтры."}</div>
     ${list.map((s) => `<div class="srow ${sb.open === s.i ? "open" : ""}">
@@ -2835,7 +2935,7 @@ function browserResults() {
         <span class="lvl-tag">${s.l === 0 ? "З" : s.l}</span>
         <button class="sname" data-action="sb-toggle" data-i="${s.i}" aria-expanded="${sb.open === s.i}"><b>${esc(s.n)}</b><span>${esc(s.r)}</span></button>
         <div class="sbadges">${spellBadges(s)}</div>
-        <div class="sbtns"><button class="btn sm ${have.has(s.i) ? "added" : ""}" data-action="sb-add" data-i="${s.i}">${have.has(s.i) ? ico("check") + "В книге" : ico("plus") + "Добавить"}</button></div>
+        <div class="sbtns"><button class="btn sm ${have.has(s.i) ? "added" : ""}" data-action="sb-add" data-i="${s.i}" ${have.get(s.i)?.granted ? "disabled" : ""}>${have.get(s.i)?.granted ? ico("check") + "От умения" : have.has(s.i) ? ico("check") + "В книге" : ico("plus") + "Добавить"}</button></div>
       </div>
       ${sb.open === s.i ? spellDetails(s) : ""}
     </div>`).join("")}
@@ -2851,6 +2951,7 @@ function browserModal() {
       <div class="sb-row">
         <label class="sr" for="sb-cls">Класс</label>
         <select class="in" id="sb-cls" data-sb="cls"><option value="">Все классы</option>${Object.entries(CLASS_RU).map(([k, r]) => `<option value="${k}" ${sb.cls === k ? "selected" : ""}>${r}</option>`).join("")}</select>
+        <select class="in" data-sb="source" aria-label="Источник заклинаний"><option value="">Все источники</option><option value="XPHB" ${sb.source === "XPHB" ? "selected" : ""}>Книга игрока 2024</option></select>
         <label class="sr" for="sb-school">Школа</label>
         <select class="in" id="sb-school" data-sb="school"><option value="">Все школы</option>${Object.entries(SCHOOLS).map(([k, r]) => `<option value="${k}" ${sb.school === k ? "selected" : ""}>${r}</option>`).join("")}</select>
         <label class="sr" for="sb-time">Время накладывания</label>
@@ -2869,7 +2970,7 @@ function browserModal() {
 }
 function refreshBrowser() { const el = $("#sb-results"); if (el) el.innerHTML = browserResults(); }
 
-/* ---------- Character builder (D&D 2024 rules, SRD 5.2) ---------- */
+/* ---------- Character builder (D&D 2024 rules) ---------- */
 const W = (name, icon, dmg, dt, props, w, gp, rg = "") => ({ name, k: "weapon", icon, dmg, dt, props, w, cost: Math.round(gp * 100), rg });
 const A = (name, ac, armorType, w, gp) => ({ name, k: "armor", icon: "armor", ac, armorType, w, cost: gp * 100 });
 const G = (name, icon, w, gp, k = "gear", qty = 1) => ({ name, k, icon, w, cost: Math.round(gp * 100), qty });
@@ -2904,6 +3005,7 @@ const KIT = {
   scholar: G("Набор учёного", "bag", 22, 40),
   holy: G("Священный символ", "amulet", 1, 5, "gear"),
   druidic: G("Друидическая фокусировка", "staff", 1, 1, "gear"),
+  druidicstaff: { ...W("Боевой посох друида", "staff", "1d6", "Дробящий", ["versatile"], 4, 5), notes: "Друидическая фокусировка. Урон двумя руками: 1к8." },
   arcane: G("Магическая фокусировка", "gem", 1, 10, "gear"),
   spellbook: G("Книга заклинаний", "book", 3, 50),
   robe: G("Мантия", "bag", 4, 1),
@@ -2932,7 +3034,7 @@ const CLASSES_RULES = {
     kits: [{ label: "Кольчужная рубаха, щит, булава, священный символ, набор священника, 7 зм", items: ["chainshirt", "shield", "mace", "holy", "priest"], gp: 7 }, { label: "110 зм", items: [], gp: 110 }],
     feats: [["Использование заклинаний", "Заклинатель на Мудрости, подготавливает заклинания жреца."], ["Божественный орден", "Выбор: Защитник (воинское оружие и тяжёлые доспехи) или Чудотворец (дополнительный заговор и бонус к Магии и Религии)."]] },
   druid: { ru: "Друид", die: 8, saves: ["int", "wis"], n: 2, skills: sk(["arcana", "animal-handling", "insight", "medicine", "nature", "perception", "religion", "survival"]), armor: "Лёгкие доспехи, щиты", weapons: "Простое оружие", tools: "Набор травника", primary: "wis",
-    kits: [{ label: "Кожаный доспех, щит, серп, друидическая фокусировка, набор путешественника, набор травника, 9 зм", items: ["leather", "shield", "sickle", "druidic", "explorer", "herbalism"], gp: 9 }, { label: "50 зм", items: [], gp: 50 }],
+    kits: [{ label: "Кожаный доспех, щит, серп, боевой посох (друидическая фокусировка), набор путешественника, набор травника, 9 зм", items: ["leather", "shield", "sickle", "druidicstaff", "explorer", "herbalism"], gp: 9 }, { label: "50 зм", items: [], gp: 50 }],
     feats: [["Использование заклинаний", "Заклинатель на Мудрости, подготавливает заклинания друида."], ["Друидический язык", "Знаете тайный язык друидов, всегда подготовлено Посыльный зверь."], ["Природный орден", "Выбор: Мудрец (доп. заговор, бонус к Магии и Природе) или Хранитель (воинское оружие и средние доспехи)."]] },
   fighter: { ru: "Воин", die: 10, saves: ["str", "con"], n: 2, skills: sk(["acrobatics", "animal-handling", "athletics", "history", "insight", "intimidation", "perception", "survival"]), armor: "Все доспехи, щиты", weapons: "Простое и воинское оружие", tools: "", primary: "str",
     kits: [{ label: "Кольчуга, двуручный меч, цеп, 8 метательных копий, набор исследователя, 4 зм", items: ["chainmail", "greatsword", "flail", ["javelin", 8], "dungeoneer"], gp: 4 }, { label: "Проклёпанная кожа, скимитар, короткий меч, длинный лук, 20 стрел, колчан, набор исследователя, 11 зм", items: ["studded", "scimitar", "shortsword", "longbow", "arrows", "quiver", "dungeoneer"], gp: 11 }, { label: "155 зм", items: [], gp: 155 }],
@@ -2959,10 +3061,18 @@ const CLASSES_RULES = {
     kits: [{ label: "2 кинжала, магическая фокусировка (посох), мантия, книга заклинаний, набор учёного, 5 зм", items: [["dagger", 2], "staff", "robe", "spellbook", "scholar"], gp: 5 }, { label: "55 зм", items: [], gp: 55 }],
     feats: [["Использование заклинаний", "Заклинатель на Интеллекте, книга заклинаний с шестью заклинаниями 1-го круга."], ["Ритуальный адепт", "Можете накладывать ритуалом любое ритуальное заклинание из книги без подготовки."], ["Магическое восстановление", "После короткого отдыха восстанавливаете ячейки суммарного уровня до половины уровня волшебника."]] }
 };
+const WARFORGED_TRAITS = [
+  ["construct-resilience", "Стойкость конструкта", "Вы получаете сопротивление урону ядом и преимущество на спасброски, чтобы избежать или окончить состояние «Отравлен»."],
+  ["integrated-protection", "Встроенная защита", "Вы получаете +1 к КД. Пока вы живы, надетый доспех нельзя снять против вашей воли."],
+  ["sentrys-rest", "Отдых часового", "Вам не нужен сон, и магия не может вас усыпить. Долгий отдых занимает 6 часов неподвижности. Вы выглядите безжизненно, но остаётесь в сознании."],
+  ["specialized-design", "Особая конструкция", "Вы получаете владение одним навыком и одним инструментом на выбор."],
+  ["tireless", "Неутомимость", "Вы не получаете уровни истощения от обезвоживания, недоедания или удушья."]
+];
 const SPECIES_RULES = {
   "Аасимар": { size: "Средний или Маленький", speed: 30, traits: [["Тёмное зрение", "60 футов."], ["Небесное сопротивление", "Сопротивление урону некротической энергией и излучением."], ["Исцеляющие руки", "Действием Магия восстанавливаете хиты, равные броскам к4 по числу бонуса мастерства (раз за долгий отдых)."], ["Носитель света", "Знаете заговор Свет."], ["Небесное откровение", "С 3-го уровня: временная небесная трансформация."]] },
   "Гном": { size: "Маленький", speed: 30, traits: [["Тёмное зрение", "60 футов."], ["Гномья хитрость", "Преимущество на спасброски Интеллекта, Мудрости и Харизмы."], ["Гномья родословная", "Лесной или скальный гном: дополнительные заговоры и заклинания."]] },
   "Голиаф": { size: "Средний", speed: 35, traits: [["Наследие великанов", "Сверхъестественный дар на выбор, например Каменная стойкость или Огненный ожог."], ["Большая форма", "С 5-го уровня можете бонусным действием стать Большим на 10 минут."], ["Мощное телосложение", "Преимущество на проверки для окончания захвата, считаетесь на размер больше для грузоподъёмности."]] },
+  "Кованый": { size: "Маленький или Средний", speed: 30, extraSkill: 1, traits: WARFORGED_TRAITS.map(([, name, desc]) => [name, desc]) },
   "Дварф": { size: "Средний", speed: 30, hpPerLevel: 1, traits: [["Тёмное зрение", "120 футов."], ["Дварфская устойчивость", "Сопротивление урону ядом, преимущество на спасброски от состояния «Отравлен»."], ["Дварфская выносливость", "Максимум хитов +1 за каждый уровень."], ["Чувство камня", "Бонусным действием получаете чувство вибраций на 60 футов, пока стоите на камне (бонус мастерства раз за долгий отдых)."]] },
   "Драконорождённый": { size: "Средний", speed: 30, traits: [["Драконье происхождение", "Выбор дракона определяет вид урона дыхания и сопротивления."], ["Оружие дыхания", "Вместо одной атаки выдыхаете конус 15 футов или линию 30 футов: 1к10 урона (растёт с уровнем)."], ["Сопротивление урону", "Сопротивление виду урона вашего предка."], ["Тёмное зрение", "60 футов."], ["Драконий полёт", "С 5-го уровня: крылья и скорость полёта на 10 минут."]] },
   "Орк": { size: "Средний", speed: 30, traits: [["Прилив адреналина", "Бонусным действием Рывок и временные хиты, равные бонусу мастерства."], ["Тёмное зрение", "120 футов."], ["Неумолимая стойкость", "Когда хиты опускаются до 0, но вы не умираете, вместо этого остаётся 1 хит (раз за долгий отдых)."]] },
@@ -3001,9 +3111,133 @@ const POINT_COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
 const STANDARD = [15, 14, 13, 12, 10, 8];
 const BSTEPS = [["class", "Класс"], ["origin", "Происхождение"], ["abilities", "Характеристики"], ["skills", "Навыки"], ["gear", "Снаряжение"], ["details", "Итог"]];
 
+const DRUID_CIRCLES = [
+  ["Circle of the Land", "Круг Земли"], ["Circle of the Moon", "Круг Луны"],
+  ["Circle of the Sea", "Круг Моря"], ["Circle of the Stars", "Круг Звёзд"]
+];
+const DRUID_ORDERS = [["magician", "Маг (Magician)"], ["warden", "Хранитель (Warden)"]];
+const DRUID_FURIES = [["potent", "Могущественное колдовство (Potent Spellcasting)"], ["strike", "Первобытный удар (Primal Strike)"]];
+const DRUID_TERRAINS = [["arid", "Засушливая"], ["polar", "Полярная"], ["temperate", "Умеренная"], ["tropical", "Тропическая"]];
+const DRUID_CIRCLE_SPELLS = {
+  arid: { 3: ["blur", "burning-hands", "fire-bolt"], 5: ["fireball"], 7: ["blight"], 9: ["wall-of-stone"] },
+  polar: { 3: ["fog-cloud", "hold-person", "ray-of-frost"], 5: ["sleet-storm"], 7: ["ice-storm"], 9: ["cone-of-cold"] },
+  temperate: { 3: ["misty-step", "shocking-grasp", "sleep"], 5: ["lightning-bolt"], 7: ["freedom-of-movement"], 9: ["tree-stride"] },
+  tropical: { 3: ["acid-splash", "ray-of-sickness", "web"], 5: ["stinking-cloud"], 7: ["polymorph"], 9: ["insect-plague"] },
+  "Circle of the Moon": { 3: ["cure-wounds", "moonbeam", "starry-wisp"], 5: ["conjure-animals"], 7: ["fount-of-moonlight"], 9: ["mass-cure-wounds"] },
+  "Circle of the Sea": { 3: ["fog-cloud", "gust-of-wind", "ray-of-frost", "shatter", "thunderwave"], 5: ["lightning-bolt", "water-breathing"], 7: ["control-water", "ice-storm"], 9: ["conjure-elemental", "hold-monster"] },
+  "Circle of the Stars": { 3: ["guidance", "guiding-bolt"] }
+};
+const DRUID_PREPARED = [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22];
+const druidCantrips = (lv, order) => (lv >= 10 ? 4 : lv >= 4 ? 3 : 2) + (order === "magician" ? 1 : 0);
+const druidCircleName = (circle) => DRUID_CIRCLES.find(([k]) => k === circle)?.[1] || circle;
+const druidWildShape = (lv) => lv >= 17 ? 4 : lv >= 6 ? 3 : lv >= 2 ? 2 : 0;
+const WILD_SHAPE_REF = "cf-druid-wild-shape";
+
+function druidChoices(raw = {}) {
+  return {
+    order: DRUID_ORDERS.some(([k]) => k === raw.order) ? raw.order : "",
+    fury: DRUID_FURIES.some(([k]) => k === raw.fury) ? raw.fury : "",
+    terrain: DRUID_TERRAINS.some(([k]) => k === raw.terrain) ? raw.terrain : "",
+    forms: typeof raw.forms === "string" ? raw.forms : "",
+    starMap: typeof raw.starMap === "string" ? raw.starMap : ""
+  };
+}
+function druidGrantedSpells(c) {
+  if (c.edition !== "2024" || classKey(c) !== "druid") return [];
+  const circle = c.subclass === "Circle of the Land" ? c.druid?.terrain : c.subclass;
+  const grants = DRUID_CIRCLE_SPELLS[circle] || {};
+  return ["speak-with-animals", ...Object.entries(grants).flatMap(([lv, ids]) => c.level >= Number(lv) ? ids : [])];
+}
+function effectiveKnownSpells(c) {
+  const granted = new Set(druidGrantedSpells(c));
+  return [...c.spellcasting.spells.filter((s) => !granted.has(s.i)), ...Array.from(granted, (i) => ({ i, p: 2, granted: true }))];
+}
+function druidFeatureUses(f, c) {
+  if (f.i === WILD_SHAPE_REF) return druidWildShape(c.level);
+  if (["cf-moon-moonlight-step", "cf-stars-star-map", "cf-stars-cosmic-omen"].includes(f.i)) return Math.max(1, mod(c.abilities.wis));
+  if (f.i === "cf-druid-wild-resurgence") return 1;
+  return 0;
+}
+const characterFeature = (f, c) => ({ ref: f.i, name: f.n, desc: "", uses: druidFeatureUses(f, c), used: 0, reset: "long" });
+function applyDruidOrder(c) {
+  if (!c.prof.languages.includes("druidic")) c.prof.languages.push("druidic");
+  if (c.druid.order !== "warden") return;
+  if (!c.prof.armor.includes("medium")) c.prof.armor.push("medium");
+  if (!c.prof.weapons.includes("martial")) c.prof.weapons.push("martial");
+}
+const choiceOptions = (list, value) => '<option value="">Выберите</option>' + list.map(([key, label]) => `<option value="${esc(key)}" ${key === value ? "selected" : ""}>${esc(label)}</option>`).join("");
+function warforgedToolOptions() {
+  const known = parseProf("tools", [CLASSES_RULES[bd.cls]?.tools, curBg()?.tool].filter(Boolean).join(", ")).keys;
+  return PROF_OPTS.tools.groups.flatMap(([, tools]) => tools).filter(([key]) => !known.includes(key));
+}
+function druidSelect(label, field, options, value, target) {
+  return `<label class="field"><span class="lbl">${label}</span><select class="in" data-${target}="${field}">${choiceOptions(options, value)}</select></label>`;
+}
+function druidBuildFields() {
+  const { level, subclass, druid } = bd;
+  return `<div class="fields">
+    ${druidSelect("Первобытный орден", "druid.order", DRUID_ORDERS, druid.order, "b")}
+    ${level >= 3 ? druidSelect("Круг друида", "subclass", DRUID_CIRCLES, subclass, "b") : ""}
+    ${level >= 3 && subclass === "Circle of the Land" ? druidSelect("Местность", "druid.terrain", DRUID_TERRAINS, druid.terrain, "b") : ""}
+    ${level >= 7 ? druidSelect("Стихийная ярость", "druid.fury", DRUID_FURIES, druid.fury, "b") : ""}
+  </div><p class="hint">Заговоров на выбор: ${druidCantrips(level, druid.order)}. Подготовленных заклинаний на выбор: ${DRUID_PREPARED[level - 1]}. Выберите их в справочнике на готовом листе.</p>`;
+}
+function eligibleDruidFeats(level, scores, armor, taken) {
+  return (FEAT_DB || []).filter((f) => f.t === (level === 19 ? "epic-boon" : "general") &&
+    f.increase && (f.rep || !taken.includes(f.i)) &&
+    (!f.requirements.length || f.requirements.some((r) => (!r.level || level >= r.level) &&
+      (!r.ability || r.ability.some((group) => Object.entries(group).every(([key, min]) => scores[key] >= min))) &&
+      (!r.proficiency || r.proficiency.every((p) => !p.armor || armor.includes(p.armor))))));
+}
+function addDruidFeat(c, feat, ability) {
+  c.feats.push({ ref: feat.i, name: feat.r, desc: "" });
+  if (feat.i === "feat-resilient" && !c.saveProf.includes(ability)) c.saveProf.push(ability);
+  const armor = { "feat-moderately-armored": "medium", "feat-heavily-armored": "heavy" }[feat.i];
+  if (armor && !c.prof.armor.includes(armor)) c.prof.armor.push(armor);
+  if (feat.i === "feat-speedy") c.speed += 10;
+}
+function druidFeatsAtCreation(scores) {
+  const armor = bd.druid.order === "warden" ? ["light", "medium", "shield"] : ["light", "shield"];
+  const rows = [], taken = [];
+  for (const level of [4, 8, 12, 16, 19].filter((n) => n <= bd.level)) {
+    const pick = bd.advances[level] || {};
+    const feats = eligibleDruidFeats(level, scores, armor, taken);
+    const feat = feats.find((f) => f.i === pick.feat);
+    const boost = pick.feat === "asi" && level < 19;
+    const keys = boost ? ABILITIES.map((a) => a.k) : feat?.increase.from || [];
+    const allowed = feat?.i === "feat-resilient" ? keys.filter((k) => k !== "int" && k !== "wis") : keys;
+    const limit = feat?.increase.max || 20;
+    const a1 = allowed.includes(pick.a1) && scores[pick.a1] < limit ? pick.a1 : "";
+    const a2 = boost && allowed.includes(pick.a2) && scores[pick.a2] + (pick.a2 === a1 ? 1 : 0) < limit ? pick.a2 : "";
+    const valid = boost ? !!(a1 && a2) : !!feat && (!allowed.length || !!a1);
+    if (valid) {
+      if (feat) taken.push(feat.i);
+      if (a1) scores[a1]++;
+      if (a2) scores[a2]++;
+      if (feat?.i === "feat-moderately-armored") armor.push("medium");
+      if (feat?.i === "feat-heavily-armored") armor.push("heavy");
+    }
+    rows.push({ level, pick, feats, feat, boost, allowed, valid, a1 });
+  }
+  return rows;
+}
+function druidAdvancementFields() {
+  const rows = druidFeatsAtCreation(bStartingAbilities());
+  return rows.map(({ level, pick, feats, boost, allowed }) => {
+    const options = feats.map((f) => [f.i, f.r]);
+    const abilities = ABILITIES.filter((a) => allowed.includes(a.k)).map((a) => [a.k, a.n]);
+    if (level < 19) options.unshift(["asi", "Увеличение характеристик (два пункта)"]);
+    return `<div class="fields">
+      ${druidSelect(level === 19 ? "Эпический дар · 19 уровень" : `Черта · ${level} уровень`, `advance.${level}.feat`, options, pick.feat, "b")}
+      ${abilities.length ? druidSelect("+1 к характеристике", `advance.${level}.a1`, abilities, pick.a1, "b") : ""}
+      ${boost ? druidSelect("Ещё +1 к характеристике", `advance.${level}.a2`, abilities, pick.a2, "b") : ""}
+    </div>`;
+  }).join("");
+}
+
 let bd = null;
 function newBuild() {
-  bd = { step: 0, cls: "", level: 1, species: "", background: "", method: "standard", base: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 }, assign: { str: 0, dex: 1, con: 2, int: 3, wis: 4, cha: 5 },
+  bd = { step: 0, edition: "2024", cls: "", subclass: "", druid: druidChoices(), advances: {}, level: 1, species: "", size: "", extraTool: "", background: "", method: "standard", base: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 }, assign: { str: 0, dex: 1, con: 2, int: 3, wis: 4, cha: 5 },
     bonusMode: "21", plus2: "", plus1: "", skills: [], extraSkill: "", kit: 0, name: "", alignment: "", gem: GEMS[Math.floor(Math.random() * GEMS.length)][0], icon: "crystal", hpMode: "avg", error: "", cbg: { name: "", ab: [], skills: [], tool: "", feat: "" } };
   loadFeatures(); loadFeatDb();
 }
@@ -3019,7 +3253,12 @@ function bBonus() {
   else { if (bd.plus2) out[bd.plus2] += 2; if (bd.plus1 && bd.plus1 !== bd.plus2) out[bd.plus1] += 1; }
   return out;
 }
-function bFinal() { const s = bScores(), b = bBonus(), o = {}; for (const a of ABILITIES) o[a.k] = Math.min(20, s[a.k] + b[a.k]); return o; }
+function bStartingAbilities() { const s = bScores(), b = bBonus(), o = {}; for (const a of ABILITIES) o[a.k] = Math.min(20, s[a.k] + b[a.k]); return o; }
+function bFinal() {
+  const scores = bStartingAbilities();
+  if (bd.cls === "druid") druidFeatsAtCreation(scores);
+  return scores;
+}
 const pointsSpent = () => ABILITIES.reduce((s, a) => s + (POINT_COST[bd.base[a.k]] ?? 99), 0);
 function bgSkills() { return curBg()?.skills || []; }
 function bHP() {
@@ -3029,8 +3268,21 @@ function bHP() {
 }
 function bValidate(step) {
   const k = BSTEPS[step][0];
+  if (bd.edition !== "2024") return "Конструктор 2014 пока недоступен.";
   if (k === "class" && !bd.cls) return "Выберите класс.";
+  if (k === "class" && bd.cls === "druid") {
+    if (!FEATURES) {
+      if (!featErr) return "Дождитесь загрузки справочника умений.";
+      loadFeatures();
+      return location.protocol === "file:" ? "Проверьте, что catalogs.local.js лежит рядом с index.html, и нажмите «Далее» ещё раз." : "Справочник умений не загрузился. Нажмите «Далее», чтобы повторить.";
+    }
+    if (!bd.druid.order) return "Выберите Первобытный орден.";
+    if (bd.level >= 3 && !bd.subclass) return "Выберите круг друида.";
+    if (bd.level >= 3 && bd.subclass === "Circle of the Land" && !bd.druid.terrain) return "Выберите местность Круга Земли.";
+    if (bd.level >= 7 && !bd.druid.fury) return "Выберите вариант Стихийной ярости.";
+  }
   if (k === "origin" && (!bd.species || !bd.background)) return "Выберите вид и предысторию.";
+  if (k === "origin" && bd.species === "Кованый" && !bd.size) return "Выберите размер Кованого.";
   if (k === "origin" && bd.background === "__custom") {
     if (!bd.cbg.name.trim()) return "Введите название своей предыстории.";
     if (bd.cbg.ab.length !== 3) return "Выберите 3 характеристики для своей предыстории.";
@@ -3046,6 +3298,11 @@ function bValidate(step) {
     const cr = CLASSES_RULES[bd.cls];
     if (bd.skills.length !== cr.n) return `Выберите навыков класса: ${cr.n}.`;
     if (SPECIES_RULES[bd.species]?.extraSkill && !bd.extraSkill) return "Выберите навык от вида.";
+    if (bd.species === "Кованый" && !warforgedToolOptions().some(([key]) => key === bd.extraTool)) return "Выберите дополнительный инструмент Кованого.";
+  }
+  if (k === "details" && bd.cls === "druid") {
+    const missing = druidFeatsAtCreation(bStartingAbilities()).find((row) => !row.valid);
+    if (missing) return `Завершите выбор черты и характеристик для ${missing.level}-го уровня.`;
   }
   return "";
 }
@@ -3058,15 +3315,19 @@ function builderHTML() {
   const nav = `<ol class="bsteps">${BSTEPS.map(([k, n], i) => `<li class="${i === bd.step ? "cur" : i < bd.step ? "done" : ""}"><button data-action="b-goto" data-i="${i}" ${i > bd.step ? "disabled" : ""}><span class="bpip">${crystalMini()}</span><span class="bname">${n}</span></button></li>`).join("")}</ol>`;
   let body = "";
   const abS = (k) => ABILITIES.find((a) => a.k === k).s;
-  if (step === "class") {
+  if (step === "class" && bd.edition === "2014") {
+    body = '<p class="hint">Конструктор персонажей для редакции 2014 пока недоступен.</p>';
+  } else if (step === "class") {
     body = `<div class="bgrid">${Object.entries(CLASSES_RULES).map(([k, c]) => choiceCard("b-cls", k, bd.cls === k, c.ru, `к${c.die} · ${abS(c.primary)} · спас ${c.saves.map(abS).join(", ")}`, itemIco({ barbarian: "axe", bard: "lute", cleric: "amulet", druid: "staff", fighter: "sword", monk: "apple", paladin: "shield", ranger: "bow", rogue: "dagger", sorcerer: "gem", warlock: "book", wizard: "wand" }[k]))).join("")}</div>
       <div class="fields" style="max-width:360px">
         <div class="field"><label for="b-level">Уровень</label><input class="in" id="b-level" type="number" inputmode="numeric" min="1" max="20" data-b="level" value="${bd.level}"></div>
       </div>
-      ${bd.cls ? `<div class="bnote"><b>${CLASSES_RULES[bd.cls].ru}.</b> Доспехи: ${CLASSES_RULES[bd.cls].armor}. Оружие: ${CLASSES_RULES[bd.cls].weapons}.${CLASSES_RULES[bd.cls].tools ? " Инструменты: " + CLASSES_RULES[bd.cls].tools + "." : ""}</div>` : ""}`;
+      ${bd.cls === "druid" ? druidBuildFields() : ""}
+      ${bd.cls ? `<div class="bnote"><b>${CLASSES_RULES[bd.cls].ru}.</b> Доспехи: ${CLASSES_RULES[bd.cls].armor}${bd.cls === "druid" && bd.druid.order === "warden" ? ", средние доспехи" : ""}. Оружие: ${CLASSES_RULES[bd.cls].weapons}${bd.cls === "druid" && bd.druid.order === "warden" ? ", воинское оружие" : ""}.${CLASSES_RULES[bd.cls].tools ? " Инструменты: " + CLASSES_RULES[bd.cls].tools + "." : ""}</div>` : ""}`;
   } else if (step === "origin") {
     body = `<div class="bsec"><span class="lbl">Вид</span><div class="bgrid sm">${Object.entries(SPECIES_RULES).map(([k, s]) => choiceCard("b-species", k, bd.species === k, k, `${s.size} · ${s.speed} фт`)).join("")}</div>
       ${bd.species ? `<ul class="btraits">${SPECIES_RULES[bd.species].traits.map(([n, d]) => `<li><b>${n}.</b> ${d}</li>`).join("")}</ul>` : ""}</div>
+      ${bd.species === "Кованый" ? druidSelect("Размер конструкта", "size", [["Маленький", "Маленький"], ["Средний", "Средний"]], bd.size, "b") : ""}
       <div class="bsec"><span class="lbl">Предыстория</span><div class="bgrid sm">${Object.entries(BACKGROUNDS_RULES).map(([k, b]) => choiceCard("b-bg", k, bd.background === k, k, b.ab.map(abS).join(" · "))).join("")}${choiceCard("b-bg", "__custom", bd.background === "__custom", "Своя", "любые 3 характеристики")}</div>
       ${bd.background === "__custom" ? customBgForm() : bd.background ? (() => { const bg = curBg(); return `<div class="bnote"><b>${esc(bg.name)}.</b> Характеристики: ${bg.ab.map(abS).join(", ")}. Черта: ${bg.feat}. Навыки: ${bgSkills().map((s) => SKILLS.find((x) => x[0] === s)[1]).join(", ")}. Инструменты: ${bg.tool}.</div>`; })() : ""}</div>`;
   } else if (step === "abilities") {
@@ -3093,7 +3354,8 @@ function builderHTML() {
     const cr = CLASSES_RULES[bd.cls], fromBg = bgSkills(), sp = SPECIES_RULES[bd.species];
     body = `<p class="hint">От предыстории: ${fromBg.map((s) => SKILLS.find((x) => x[0] === s)[1]).join(", ")}. Выберите ${cr.n} навыка класса (выбрано ${bd.skills.length}).</p>
       <div class="chips-row">${cr.skills.map((k) => { const n = SKILLS.find((x) => x[0] === k)[1], bg = fromBg.includes(k); return `<button class="lchip" data-action="b-skill" data-k="${k}" aria-pressed="${bd.skills.includes(k) || bg}" ${bg ? "disabled" : ""}>${n}${bg ? " · предыстория" : ""}</button>`; }).join("")}</div>
-      ${sp?.extraSkill ? `<div class="bsec"><span class="lbl">Навык от вида (${bd.species})</span><div class="chips-row">${(sp.extraSkillFrom || SKILLS.map((s) => s[0])).map((k) => { const n = SKILLS.find((x) => x[0] === k)[1], taken = fromBg.includes(k) || bd.skills.includes(k); return `<button class="lchip" data-action="b-extra" data-k="${k}" aria-pressed="${bd.extraSkill === k}" ${taken ? "disabled" : ""}>${n}</button>`; }).join("")}</div></div>` : ""}`;
+      ${sp?.extraSkill ? `<div class="bsec"><span class="lbl">Навык от вида (${bd.species})</span><div class="chips-row">${(sp.extraSkillFrom || SKILLS.map((s) => s[0])).map((k) => { const n = SKILLS.find((x) => x[0] === k)[1], taken = fromBg.includes(k) || bd.skills.includes(k); return `<button class="lchip" data-action="b-extra" data-k="${k}" aria-pressed="${bd.extraSkill === k}" ${taken ? "disabled" : ""}>${n}</button>`; }).join("")}</div></div>` : ""}
+      ${bd.species === "Кованый" ? druidSelect("Инструмент Кованого", "extraTool", warforgedToolOptions(), bd.extraTool, "b") : ""}`;
   } else if (step === "gear") {
     const cr = CLASSES_RULES[bd.cls];
     body = `<p class="hint">Снаряжение класса. Предыстория добавляет 50 зм (вариант с набором предыстории можно внести в инвентарь вручную).</p>
@@ -3104,6 +3366,7 @@ function builderHTML() {
         <div class="field"><label for="b-name">Имя</label><input class="in" id="b-name" data-b="name" value="${esc(bd.name)}" placeholder="Имя героя"></div>
         <div class="field"><label for="b-al">Мировоззрение</label><input class="in" id="b-al" data-b="alignment" list="dl-align" value="${esc(bd.alignment)}"></div>
       </div>
+      ${bd.cls === "druid" ? druidAdvancementFields() : ""}
       <div class="picker"><span class="lbl">Цвет</span><div class="swatches" role="group" aria-label="Цвет">${GEMS.map(([k, n]) => `<button class="sw" style="--c: var(--gem-${k})" data-action="b-gem" data-k="${k}" aria-pressed="${bd.gem === k}" title="${n}" aria-label="${n}"></button>`).join("")}</div>
       <span class="lbl">Знак</span>${iconPicker(bd.icon, "b-icon")}</div>
       <div class="bsum">
@@ -3120,13 +3383,14 @@ function builderHTML() {
   const last = bd.step === BSTEPS.length - 1;
   return `
   <div style="padding-top:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-action="back">${ico("back")}Все персонажи</button><button class="btn ghost" data-action="b-blank">Пустой лист без конструктора</button></div>
-  <section class="hero" style="padding-top:12px"><div><h1>Новый герой</h1><p>Конструктор по правилам 2024 года. Всё можно поправить на листе после создания.</p></div></section>
+  <section class="hero" style="padding-top:12px"><div><h1>Новый герой</h1></div></section>
+  ${step === "class" ? `<div class="cast-ab"><span class="lbl">Редакция</span><div class="seg" role="group" aria-label="Редакция">${["2024", "2014"].map((year) => `<button data-action="b-edition" data-k="${year}" aria-pressed="${bd.edition === year}">${year}</button>`).join("")}</div></div>` : ""}
   ${nav}
   <section class="panel bpanel">
     <div class="eyebrow"><i></i>${BSTEPS[bd.step][1]}</div>
     ${body}
     ${bd.error ? `<div class="err" role="alert">${esc(bd.error)}</div>` : ""}
-    <div class="row-end">${bd.step ? `<button class="btn ghost" data-action="b-prev">${ico("back")}Назад</button>` : ""}<button class="btn primary" data-action="${last ? "b-create" : "b-next"}">${last ? ico("sparkle") + "Создать персонажа" : "Далее"}</button></div>
+    <div class="row-end">${bd.step ? `<button class="btn ghost" data-action="b-prev">${ico("back")}Назад</button>` : ""}<button class="btn primary" data-action="${last ? "b-create" : "b-next"}" ${bd.edition !== "2024" ? "disabled" : ""}>${last ? ico("sparkle") + "Создать персонажа" : "Далее"}</button></div>
   </section>`;
 }
 function rollAbilities() {
@@ -3136,16 +3400,31 @@ function buildCharacter() {
   const cr = CLASSES_RULES[bd.cls], sp = SPECIES_RULES[bd.species], bg = curBg();
   const c = blankCharacter();
   c.gem = bd.gem; c.icon = bd.icon; c.name = bd.name.trim(); c.cls = cr.ru; c.level = bd.level; c.species = bd.species; c.background = bg.name; c.alignment = bd.alignment;
+  c.edition = bd.edition;
+  c.size = bd.species === "Кованый" ? bd.size : sp.size;
+  if (bd.species === "Кованый") c.creatureType = "Конструкт";
   c.abilities = bFinal(); c.saveProf = [...cr.saves];
   for (const s of [...bg.skills, ...bd.skills, bd.extraSkill].filter(Boolean)) c.skills[s] = 1;
   c.hitDice.die = cr.die; c.hp.max = c.hp.current = bHP(); c.speed = sp.speed;
   c.inspiration = bd.species === "Человек";
   const pa = parseProf("armor", cr.armor), pw = parseProf("weapons", cr.weapons), pt = parseProf("tools", [cr.tools, bg.tool].filter(Boolean).join(", "));
   c.prof = { armor: pa.keys, weapons: pw.keys, tools: pt.keys, languages: ["common"], notes: { armor: pa.note, weapons: pw.note, tools: pt.note ? pt.note + " (на выбор)" : "", languages: "Ещё два на выбор" } };
+  if (bd.species === "Кованый" && bd.extraTool && !c.prof.tools.includes(bd.extraTool)) c.prof.tools.push(bd.extraTool);
+  if (bd.cls === "druid") {
+    c.subclass = bd.level >= 3 ? bd.subclass : "";
+    c.druid = druidChoices(bd.druid);
+    c.spellcasting.ability = "wis";
+    applyDruidOrder(c);
+  }
   const mi = /^Посвящённый в магию \((.+)\)$/.exec(bg.feat), fref = bg.featRef || (mi ? "feat-magic-initiate" : BG_FEAT_REF[bg.feat]), fd = featDbById[fref];
   c.feats = fd ? [{ ref: fref, name: fd.r + (mi ? ` (${mi[1]})` : ""), desc: "" }] : [{ name: bg.feat || "Черта происхождения", desc: (FEAT_DESC[bg.feat] || "") + " Черта происхождения от предыстории." }];
+  if (bd.cls === "druid") {
+    for (const { feat, valid, a1 } of druidFeatsAtCreation(bStartingAbilities())) {
+      if (feat && valid) addDruidFeat(c, feat, a1);
+    }
+  }
   if (bd.species === "Человек") c.feats.push({ name: "Черта происхождения (Универсальность)", desc: "Выберите черту происхождения, например Умелый или Бдительный." });
-  if (FEATURES) c.features = FEATURES.filter((f) => (f.g === "class" && f.c === bd.cls && !f.s && f.l <= bd.level) || (f.g === "species" && (f.b || []).includes(SPECIES_KEYS[bd.species]))).map((f) => ({ ref: f.i, name: f.n, desc: "" }));
+  if (FEATURES) c.features = FEATURES.filter((f) => (f.g === "class" && f.c === bd.cls && (!f.s || f.s === c.subclass) && f.l <= bd.level) || (f.g === "species" && (f.b || []).includes(SPECIES_KEYS[bd.species]))).map((f) => characterFeature(f, c));
   else c.features = [...cr.feats.map(([n, d]) => ({ name: n, desc: d + ` (${cr.ru}, 1-й уровень)` })), ...sp.traits.map(([n, d]) => ({ name: n, desc: d + ` (${bd.species})` }))];
   if (!FEATURES && bd.level > 1) c.features.push({ name: "Умения выше 1-го уровня", desc: "Добавьте умения класса и подкласса для уровней 2–" + bd.level + " по книге игрока." });
   const kit = cr.kits[bd.kit] || cr.kits[0];
@@ -3155,8 +3434,9 @@ function buildCharacter() {
   const weapons = c.inventory.filter((x) => x.k === "weapon");
   weapons.forEach((w, i) => { if (i > 1) w.equipped = false; });
   c.ac = computedAC(c);
-  if (bd.cls === "barbarian" && !c.inventory.some((x) => x.k === "armor" && x.equipped)) c.ac = 10 + mod(c.abilities.dex) + mod(c.abilities.con) + (c.inventory.some((x) => x.k === "shield" && x.equipped) ? 2 : 0);
-  if (bd.cls === "monk") c.ac = 10 + mod(c.abilities.dex) + mod(c.abilities.wis);
+  const speciesAC = c.species === "Кованый" ? 1 : 0;
+  if (bd.cls === "barbarian" && !c.inventory.some((x) => x.k === "armor" && x.equipped)) c.ac = 10 + mod(c.abilities.dex) + mod(c.abilities.con) + (c.inventory.some((x) => x.k === "shield" && x.equipped) ? 2 : 0) + speciesAC;
+  if (bd.cls === "monk") c.ac = 10 + mod(c.abilities.dex) + mod(c.abilities.wis) + speciesAC;
   const t = slotTable(c);
   if (t) t.forEach((n, i) => { if (n) c.spellcasting.slots[i + 1] = { max: n, used: 0 }; });
   return normalize(c);
@@ -3299,14 +3579,16 @@ let FEATURES = null, featErr = false, featLoading = null;
 const featById = {};
 function loadFeatures() {
   if (FEATURES || featLoading) return featLoading;
-  featLoading = fetch("features.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((list) => {
-    FEATURES = list.concat(BH_FEATURES); for (const f of FEATURES) featById[f.i] = f; render();
+  featLoading = loadCatalog("features.json").then((list) => {
+    featErr = false;
+    const warforged = WARFORGED_TRAITS.map(([id, n, d]) => ({ i: "tr-warforged-" + id, g: "species", b: ["warforged"], sp: ["warforged"], n, d }));
+    FEATURES = list.concat(BH_FEATURES, warforged); for (const f of FEATURES) featById[f.i] = f; render();
   }).catch(() => { featErr = true; featLoading = null; render(); });
   return featLoading;
 }
 const FEAT_TYPES = { origin: "Origin Feat", general: "General Feat", "fighting-style": "Fighting Style", "epic-boon": "Epic Boon" };
-const SPECIES_KEYS = { "Драконорождённый": "dragonborn", "Дварф": "dwarf", "Эльф": "elf", "Гном": "gnome", "Голиаф": "goliath", "Полурослик": "halfling", "Человек": "human", "Орк": "orc", "Тифлинг": "tiefling", "Аасимар": "aasimar" };
-const SPECIES_EN = { dragonborn: "Dragonborn", dwarf: "Dwarf", elf: "Elf", gnome: "Gnome", goliath: "Goliath", halfling: "Halfling", human: "Human", orc: "Orc", tiefling: "Tiefling" };
+const SPECIES_KEYS = { "Драконорождённый": "dragonborn", "Дварф": "dwarf", "Эльф": "elf", "Гном": "gnome", "Голиаф": "goliath", "Полурослик": "halfling", "Человек": "human", "Орк": "orc", "Тифлинг": "tiefling", "Аасимар": "aasimar", "Кованый": "warforged" };
+const SPECIES_EN = { dragonborn: "Dragonborn", dwarf: "Dwarf", elf: "Elf", gnome: "Gnome", goliath: "Goliath", halfling: "Halfling", human: "Human", orc: "Orc", tiefling: "Tiefling", aasimar: "Aasimar", warforged: "Warforged" };
 const CLASS_EN = { bloodhunter: "Blood Hunter", barbarian: "Barbarian", bard: "Bard", cleric: "Cleric", druid: "Druid", fighter: "Fighter", monk: "Monk", paladin: "Paladin", ranger: "Ranger", rogue: "Rogue", sorcerer: "Sorcerer", warlock: "Warlock", wizard: "Wizard" };
 function featSource(f) {
   if (f.g === "feat") return FEAT_TYPES[f.t] || "Feat";
@@ -3371,8 +3653,9 @@ function luFeatures(c, L) {
   if (!FEATURES) return null;
   const k = classKey(c); if (!k) return [];
   const have = new Set([...c.feats, ...c.features].map((e) => e.ref).filter(Boolean));
-  const subs = new Set(FEATURES.filter((f) => f.g === "class" && f.c === k && f.s && have.has(f.i)).map((f) => f.s));
-  const list = FEATURES.filter((f) => f.g === "class" && f.c === k && f.l === L && !isAsi(f)).map((f) => ({ f, has: have.has(f.i), def: !f.s || subs.has(f.s) }));
+  const subs = new Set([c.subclass, ...FEATURES.filter((f) => f.g === "class" && f.c === k && f.s && have.has(f.i)).map((f) => f.s)]);
+  const druid = k === "druid" && c.edition === "2024";
+  const list = FEATURES.filter((f) => f.g === "class" && f.c === k && f.l === L && !isAsi(f) && (!druid || !f.s || f.s === c.subclass)).map((f) => ({ f, has: have.has(f.i), def: !f.s || subs.has(f.s) }));
   // SRD lists Ability Score Improvement once (at 4th level); it repeats at these levels.
   const asiF = FEATURES.find((f) => f.g === "class" && f.c === k && isAsi(f));
   if (asiF && ASI_LEVELS(k).includes(L)) list.unshift({ f: asiF, has: false, def: true });
@@ -3380,26 +3663,46 @@ function luFeatures(c, L) {
 }
 function luCalc(c, m) {
   const L = c.level + 1, die = num(c.hitDice.die, 8), oldMod = mod(c.abilities.con);
-  const feats = luFeatures(c, L);
+  const feats = luFeatures(m.circle ? { ...c, subclass: m.circle } : c, L);
   const asi = !!feats && feats.some((x) => isAsi(x.f) && m.picks?.[x.f.i]);
   const ab = { ...c.abilities };
   if (asi && m.asi === "2" && m.a1) ab[m.a1] = Math.min(20, ab[m.a1] + 2);
   if (asi && m.asi === "11") { if (m.a1) ab[m.a1] = Math.min(20, ab[m.a1] + 1); if (m.a2 && m.a2 !== m.a1) ab[m.a2] = Math.min(20, ab[m.a2] + 1); }
+  const druidFeatOptions = c.edition === "2024" && classKey(c) === "druid" && (L === 19 || asi && m.asi === "feat")
+    ? eligibleDruidFeats(L, c.abilities, c.prof.armor, c.feats.map((e) => e.ref)) : null;
+  const druidFeat = druidFeatOptions?.find((f) => f.i === m.druidFeat);
+  const druidFeatAbilities = (druidFeat?.increase.from || []).filter((k) => druidFeat.i !== "feat-resilient" || !c.saveProf.includes(k));
+  if (druidFeatAbilities.includes(m.druidBoost)) ab[m.druidBoost] = Math.min(druidFeat.increase.max || 20, ab[m.druidBoost] + 1);
   const newMod = mod(ab.con), base = m.hpMode === "roll" && m.roll ? m.roll : die / 2 + 1;
   const gain = Math.max(1, base + oldMod) + (newMod - oldMod) * L;
   const table = slotTable({ ...c, level: L });
-  return { L, die, oldMod, newMod, base, gain, feats, asi, ab, table };
+  return { L, die, oldMod, newMod, base, gain, feats, asi, ab, table, druidFeatOptions, druidFeat, druidFeatAbilities };
 }
 function levelUpModal() {
   const c = current(), m = state.modal;
   if (c.level >= 20) return `<div class="scrim" data-action="close-modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="modal-h"><h2 id="mt">Повышение уровня</h2><button class="icon-btn" data-action="close-modal" aria-label="Закрыть">${ico("x")}</button></div><p>Достигнут максимальный, 20-й уровень.</p></div></div>`;
-  if (!m.picks && FEATURES) { m.picks = {}; for (const x of luFeatures(c, c.level + 1) || []) m.picks[x.f.i] = x.def && !x.has; }
+  if (!m.picks && FEATURES) {
+    m.picks = {};
+    for (const x of luFeatures(m.circle ? { ...c, subclass: m.circle } : c, c.level + 1) || []) m.picks[x.f.i] = x.def && !x.has;
+  }
   const r = luCalc(c, m), pbOld = profBonus(c), pbNew = profBonus({ level: r.L });
+  const druid = c.edition === "2024" && classKey(c) === "druid";
+  const circle = m.circle || c.subclass;
+  const druidFields = druid ? `<div class="fields">
+    ${!c.druid?.order ? druidSelect("Первобытный орден", "order", DRUID_ORDERS, m.order, "lu") : ""}
+    ${r.L >= 3 && !c.subclass ? druidSelect("Круг друида", "circle", DRUID_CIRCLES, m.circle, "lu") : ""}
+    ${circle === "Circle of the Land" && !c.druid?.terrain ? druidSelect("Местность", "terrain", DRUID_TERRAINS, m.terrain, "lu") : ""}
+    ${r.L >= 7 && !c.druid?.fury ? druidSelect("Стихийная ярость", "fury", DRUID_FURIES, m.fury, "lu") : ""}
+  </div>` : "";
   const abOpts = (sel, skip) => `<option value="">Характеристика</option>${ABILITIES.map((a) => `<option value="${a.k}" ${sel === a.k ? "selected" : ""} ${a.k === skip ? "disabled" : ""}>${a.n} (${c.abilities[a.k]})</option>`).join("")}`;
   const featRows = r.feats === null ? `<p class="muted-s">${featErr ? "Справочник умений не загрузился." : "Загружаем умения…"}</p>`
     : !r.feats.length ? `<p class="muted-s">${classKey(c) ? "На этом уровне новых умений класса нет." : "Класс не из SRD: новые умения добавьте вручную на вкладке «Черты и умения»."}</p>`
     : `<div class="lu-feats">${r.feats.map(({ f, has }) => `<button class="check ${m.picks?.[f.i] ? "on" : ""}" data-action="lu-pick" data-i="${f.i}" aria-pressed="${!!m.picks?.[f.i]}" ${has ? "disabled" : ""}><span class="box">${ico("check")}</span><span class="sname"><b lang="en">${esc(f.n)}</b><span>${has ? "Уже есть" : f.s ? "Подкласс " + esc(f.s) + " (SRD)" : CLASS_EN[f.c] + " " + r.L}</span></span></button>`).join("")}</div>`;
   const slotsTxt = r.table ? r.table.map((n, i) => (n ? `${i + 1}: ${n}` : "")).filter(Boolean).join(" · ") : "";
+  const featChoice = r.druidFeatOptions ? `<div class="fields">
+    ${druidSelect(r.L === 19 ? "Эпический дар" : "Черта", "druidFeat", r.druidFeatOptions.map((f) => [f.i, f.r]), m.druidFeat, "lu")}
+    ${r.druidFeatAbilities.length ? druidSelect("+1 к характеристике", "druidBoost", ABILITIES.filter((a) => r.druidFeatAbilities.includes(a.k)).map((a) => [a.k, a.n]), m.druidBoost, "lu") : ""}
+  </div>` : "";
   return `<div class="scrim" data-action="close-modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
     <div class="modal-h"><h2 id="mt">Повышение уровня</h2><button class="icon-btn" data-action="close-modal" aria-label="Закрыть">${ico("x")}</button></div>
     <div class="lu-head" style="--gem: var(--gem-${c.gem})">${charBadge(c.icon)}<div><b>${esc(c.name || "Безымянный")}</b><span>${esc(c.cls || "Класс")} · уровень ${c.level} <span class="lu-arrow">→</span> <em>${r.L}</em></span></div></div>
@@ -3411,11 +3714,12 @@ function levelUpModal() {
       </div>${m.hpMode === "roll" ? `<button class="btn sm" data-action="lu-roll">${ico("sparkle")}${m.roll ? "Перебросить" : "Бросить"}</button>` : ""}</div>
       <div class="lu-gain">+${m.hpMode === "roll" && !m.roll ? "?" : r.gain} <small>${m.hpMode === "roll" && !m.roll ? "бросьте кость" : `${r.base} ${r.oldMod >= 0 ? "+" : "−"} ${Math.abs(r.oldMod)} ТЕЛ${r.newMod !== r.oldMod ? `, ещё ${r.newMod - r.oldMod > 0 ? "+" : "−"}${Math.abs(r.newMod - r.oldMod) * r.L} за рост Телосложения` : ""} · максимум станет ${c.hp.max + (m.hpMode === "roll" && !m.roll ? 0 : r.gain)}`}</small></div>
     </div>
-    <div class="lu-sec"><span class="lbl">Умения ${r.L}-го уровня</span>${featRows}</div>
+    <div class="lu-sec"><span class="lbl">Умения ${r.L}-го уровня</span>${druidFields}${featRows}</div>
     ${r.asi ? `<div class="lu-sec"><span class="lbl">Увеличение характеристик</span>
       <div class="seg" role="group" aria-label="Вариант">${[["2", "+2 к одной"], ["11", "+1 к двум"], ["feat", "Черта"]].map(([k, n]) => `<button data-action="lu-asi" data-k="${k}" aria-pressed="${m.asi === k}">${n}</button>`).join("")}</div>
-      ${m.asi === "feat" ? `<p class="hint">После повышения откроется древо черт.</p>` : `<div class="lu-abs"><label class="sr" for="lu-a1">Характеристика</label><select class="in" id="lu-a1" data-lu="a1">${abOpts(m.a1)}</select>${m.asi === "11" ? `<label class="sr" for="lu-a2">Вторая характеристика</label><select class="in" id="lu-a2" data-lu="a2">${abOpts(m.a2, m.a1)}</select>` : ""}</div>`}
+      ${m.asi === "feat" ? (druid ? "" : `<p class="hint">После повышения откроется древо черт.</p>`) : `<div class="lu-abs"><label class="sr" for="lu-a1">Характеристика</label><select class="in" id="lu-a1" data-lu="a1">${abOpts(m.a1)}</select>${m.asi === "11" ? `<label class="sr" for="lu-a2">Вторая характеристика</label><select class="in" id="lu-a2" data-lu="a2">${abOpts(m.a2, m.a1)}</select>` : ""}</div>`}
     </div>` : ""}
+    ${featChoice}
     <ul class="lu-sum">
       <li>${ico("heart")}Кости хитов: ${r.L}к${r.die}</li>
       ${pbNew !== pbOld ? `<li>${ico("star")}Бонус мастерства: ${sign(pbOld)} → <b>${sign(pbNew)}</b></li>` : ""}
@@ -3431,9 +3735,30 @@ function applyLevelUp(c, m) {
   if (m.hpMode === "roll" && !m.roll) return "Бросьте кость хитов или выберите среднее значение.";
   if (r.asi && m.asi === "2" && !m.a1) return "Выберите характеристику для +2.";
   if (r.asi && m.asi === "11" && (!m.a1 || !m.a2)) return "Выберите две характеристики для +1.";
+  if (r.druidFeatOptions && !r.druidFeat) return r.L === 19 ? "Выберите эпический дар." : "Выберите черту.";
+  if (r.druidFeatAbilities.length && !r.druidFeatAbilities.includes(m.druidBoost)) return "Выберите характеристику, которую повышает черта.";
+  if (c.edition === "2024" && classKey(c) === "druid") {
+    if (!FEATURES) return "Дождитесь загрузки справочника умений.";
+    const circle = c.subclass || m.circle || "";
+    const d = druidChoices({ ...c.druid, order: c.druid?.order || m.order, terrain: c.druid?.terrain || m.terrain, fury: c.druid?.fury || m.fury });
+    if (!d.order) return "Выберите Первобытный орден.";
+    if (r.L >= 3 && !circle) return "Выберите круг друида.";
+    if (circle === "Circle of the Land" && !d.terrain) return "Выберите местность Круга Земли.";
+    if (r.L >= 7 && !d.fury) return "Выберите вариант Стихийной ярости.";
+    c.subclass = circle;
+    c.druid = d;
+    applyDruidOrder(c);
+  }
   c.level = r.L; c.abilities = r.ab;
   c.hp.max += r.gain; c.hp.current += r.gain;
-  for (const { f, has } of r.feats || []) if (!has && m.picks?.[f.i] && !c.features.some((e) => e.ref === f.i)) c.features.push({ ref: f.i, name: f.n, desc: "", uses: 0, used: 0 });
+  if (r.druidFeat) addDruidFeat(c, r.druidFeat, m.druidBoost);
+  for (const { f, has } of r.feats || []) if (!has && m.picks?.[f.i] && !c.features.some((e) => e.ref === f.i)) c.features.push(characterFeature(f, c));
+  if (c.druid) {
+    for (const e of c.features) {
+      const uses = druidFeatureUses({ i: e.ref }, c);
+      if (uses) { e.uses = uses; e.used = clamp(e.used, 0, uses); }
+    }
+  }
   if (r.table && m.slots !== false) { const old = c.spellcasting.slots, nw = {}; r.table.forEach((n, i) => { if (n) nw[i + 1] = { max: n, used: Math.min(old[i + 1]?.used || 0, n) }; }); c.spellcasting.slots = nw; }
   return "";
 }
@@ -3443,8 +3768,8 @@ let FEAT_DB = null, featDbErr = false, featDbLoading = null;
 const featDbById = {};
 function loadFeatDb() {
   if (FEAT_DB || featDbLoading) return featDbLoading;
-  featDbLoading = fetch("feats.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((list) => {
-    FEAT_DB = list; for (const f of list) featDbById[f.i] = f; render();
+  featDbLoading = loadCatalog("feats.json").then((list) => {
+    featDbErr = false; FEAT_DB = list; for (const f of list) featDbById[f.i] = f; render();
   }).catch(() => { featDbErr = true; featDbLoading = null; render(); });
   return featDbLoading;
 }
@@ -3569,7 +3894,7 @@ function classFeaturesBlock(c) {
           </div>
           <button class="check ${e.rite ? "on" : ""}" data-action="ft-rite" data-list="${list}" data-i="${i}" aria-pressed="${!!e.rite}"><span class="box">${ico("check")}</span>Кровавый обряд: 1 использование, избранный — 2</button>
           ${ref ? "" : `<div class="field"><label for="ft-d-${key}">Описание</label><textarea class="in" id="ft-d-${key}" data-f="${list}.${i}.desc" placeholder="Описание и правила">${esc(e.desc)}</textarea></div>`}`
-        : `<div class="stext" ${e.ref ? 'lang="en"' : ""}>${ref ? mdText(ref.d) : e.ref ? `<p class="muted-s">${featErr ? "Справочник не загрузился." : "Загружаем описание…"}</p>` : mdText(e.desc || "Описания нет.")}</div>`}
+        : `<div class="stext" ${e.ref ? 'lang="en"' : ""}>${e.desc || ref ? mdText(e.desc || ref.d) : e.ref ? `<p class="muted-s">${featErr ? "Справочник не загрузился." : "Загружаем описание…"}</p>` : mdText("Описания нет.")}</div>`}
         <div class="row-end">
           <button class="btn sm ghost" data-action="ft-edit" data-k="${key}">${editing ? "Готово" : ref ? "Счётчик и название" : "Изменить"}</button>
           <button class="btn sm danger" data-action="ft-remove" data-list="${list}" data-i="${i}">${ico("trash")}Убрать</button>
@@ -3592,14 +3917,40 @@ function exRulesBlock(c) {
     <div class="exr" role="radiogroup" aria-label="Правила истощения">${o.map(([k, n, d]) => `<button class="exr-o" role="radio" data-action="ex-rules" data-k="${k}" aria-checked="${c.exRules === k}"><span class="exr-dot"></span><span><b>${n}</b><small>${d}</small></span></button>`).join("")}</div>
   </section>`;
 }
-function featuresTab(c) { return `<div class="stack">${exRulesBlock(c)}${featsTree(c)}${classFeaturesBlock(c)}</div>`; }
+function druidSheetBlock(c) {
+  if (!c.druid || classKey(c) !== "druid") return "";
+  const { order, fury, terrain, forms, starMap } = c.druid;
+  const formLimit = c.level >= 8 ? 8 : c.level >= 4 ? 6 : 4;
+  const formCR = c.subclass === "Circle of the Moon" ? Math.floor(c.level / 3) : c.level >= 8 ? "1" : c.level >= 4 ? "1/2" : "1/4";
+  const formHint = `До ${formLimit} форм • ПО до ${formCR}${c.level < 8 ? " • без скорости полёта" : ""}`;
+  const choices = [druidCircleName(c.subclass), DRUID_ORDERS.find(([k]) => k === order)?.[1], DRUID_FURIES.find(([k]) => k === fury)?.[1]];
+  return `<section class="panel">
+    <div class="eyebrow"><i></i>Друид · 2024</div>
+    <p>${esc(choices.filter(Boolean).join(" · "))}</p>
+    ${c.subclass === "Circle of the Land" ? druidSelect("Местность Круга Земли", "druid.terrain", DRUID_TERRAINS, terrain, "f") : ""}
+    ${c.level >= 2 ? area("Известные формы Дикого облика", "druid.forms", forms, formHint) + `<p class="hint">${formHint}</p>` : ""}
+    ${c.subclass === "Circle of the Stars" ? field("Вид звёздной карты", "druid.starMap", starMap, { ph: "Например, свиток с созвездиями" }) : ""}
+  </section>`;
+}
+function featuresTab(c) { return `<div class="stack">${druidSheetBlock(c)}${exRulesBlock(c)}${featsTree(c)}${classFeaturesBlock(c)}</div>`; }
 
 /* ---------- Resources ---------- */
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
 function pipRow(n, used, attrs, pip, spent) {
-  return Array.from({ length: n }, (_, u) => { const on = spent ? !spent.includes(u) : u < n - used; return `<button class="slot ${on ? "on" : ""}" ${attrs(on)} data-avail="${on ? 1 : 0}" data-u="${u}">${pipMark(current(), pip, u)}</button>`; }).join("");
+  return Array.from({ length: n }, (_, u) => {
+    const on = spent ? !spent.includes(u) : u < n - used;
+    return `<button class="slot ${on ? "on" : ""}" ${attrs(on, u)} data-avail="${on ? 1 : 0}" data-u="${u}">${pipMark(current(), pip, u)}</button>`;
+  }).join("");
 }
 const itemSpent = (x) => (x.pip && x.pip.includes(",") ? String(x.spent || "").split(",").filter((v) => v !== "").map(Number) : null);
+function itemChargePips(x) {
+  const spent = itemSpent(x), keys = x.pip?.split(",") || [];
+  return pipRow(x.charges, x.chargesUsed, (on, index) => {
+    const element = spent && PIP_ICONS[keys[index % keys.length]]?.[0];
+    const label = `${x.name}${element ? " · " + element : ""}: ${on ? "потратить заряд" : "вернуть заряд"}`;
+    return `data-action="inv-charge" data-id="${esc(x.id)}" aria-label="${esc(label)}" title="${esc(label)}"`;
+  }, x.pip, spent);
+}
 /* ---------- Combat rounds ---------- */
 // Round counter goes up at the end of your turn. An effect started in round S lasting D rounds is active through round S + D - 1 (the last one included).
 const fxLeft = (c, x) => x.start + x.dur - c.combat.round;
@@ -3617,19 +3968,22 @@ function spellRounds(s) {
   const n = num(m[1]) * (/round/i.test(m[2]) ? 1 : /minute/i.test(m[2]) ? 10 : 600);
   return n <= 600 ? n : 0;
 }
+const combatSpell = (id) => id === BLADE_WARD.i ? BLADE_WARD : spellById[id];
 function timedSpells(c) {
-  if (!SPELLS && !spellsErr) { loadSpells(); return []; }
+  if (!SPELLS && !spellsErr) loadSpells();
   const feat = new Set([...c.feats, ...c.features].map((e) => (e.name || "").split(" (")[0].trim().toLowerCase()));
-  return c.spellcasting.spells.map((k) => spellById[k.i]).filter((s) => s && spellRounds(s) > 0 && !feat.has(s.n.toLowerCase()));
+  return effectiveKnownSpells(c).map((k) => combatSpell(k.i)).filter((s) => s && spellRounds(s) > 0 && (s.i === BLADE_WARD.i || !feat.has(s.n.toLowerCase())));
 }
 function combatBlock(c) {
   const cb = c.combat;
-  const timed = [...c.feats, ...c.features].filter((e) => num(e.dur) > 0);
   if (!cb.on) return `<section class="panel">
     <div class="eyebrow"><i></i>Бой</div>
     <div class="cbt-top"><p class="muted-s" style="flex:1 1 240px">Счётчик ходов. Потратьте ресурс с длительностью во время боя, и здесь появится, сколько ходов ещё действует эффект.</p>
       <button class="btn primary" data-action="cbt-start">${ico("bolt")}Начать бой</button></div>
   </section>`;
+  const spells = timedSpells(c);
+  const wardKnown = spells.some((s) => s.i === BLADE_WARD.i);
+  const timed = [...c.feats, ...c.features].filter((e) => num(e.dur) > 0 && !(wardKnown && isBladeWard(e)));
   const fx = cb.effects.map((x, k) => ({ x, k, left: fxLeft(c, x) })).sort((a, b) => b.left - a.left);
   return `<section class="panel">
     <div class="eyebrow"><i></i>Бой</div>
@@ -3651,7 +4005,7 @@ function combatBlock(c) {
       </div>`;
     }).join("")}</div>` : `<p class="muted-s">Активных эффектов нет. Потратьте ресурс с длительностью или запустите эффект без траты:</p>`}
     ${timed.length ? `<div class="chips-row">${timed.map((e) => `<button class="qchip" data-action="cbt-fx-add" data-n="${esc(e.name)}" title="Запустить без траты использования">${esc(e.name.split(" (")[0])} · ${durText(num(e.dur))}</button>`).join("")}</div>` : `<p class="hint">Длительность эффекта задаётся в настройках умения («Эффект в бою, ходов»).</p>`}
-    ${timedSpells(c).length ? `<div class="sub-h" style="margin-top:12px"><span class="lbl">Заклинания</span></div><div class="chips-row">${timedSpells(c).map((sp) => `<button class="qchip" data-action="cbt-fx-spell" data-i="${sp.i}" title="${esc(sp.r)}: ${esc(sp.du)}. Запустить эффект в счётчике">${esc(sp.n)}${sp.cc ? '<sup title="Концентрация">К</sup>' : ""} · ${durText(spellRounds(sp))}</button>`).join("")}</div>` : ""}
+    ${spells.length ? `<div class="sub-h" style="margin-top:12px"><span class="lbl">Заклинания</span></div><div class="chips-row">${spells.map((sp) => `<button class="qchip" data-action="cbt-fx-spell" data-i="${sp.i}" title="${esc(sp.r)}: ${esc(sp.du)}. Запустить эффект в счётчике">${esc(sp.i === BLADE_WARD.i ? sp.r : sp.n)}${sp.cc ? '<sup title="Концентрация">К</sup>' : ""} · ${durText(spellRounds(sp))}</button>`).join("")}</div>` : ""}
   </section>`;
 }
 function resourcesBlock(c) {
@@ -3676,9 +4030,9 @@ function resourcesBlock(c) {
       <small class="res-s">${e.reset === "short" ? "Короткий отдых" : "Долгий отдых"}</small></div>`);
   });
   for (const x of c.inventory) {
-    if (!(num(x.charges) > 0)) continue;
+    if (!(num(x.charges) > 0) || (x.chargesWhenEquipped && (!x.equipped || !x.qty))) continue;
     cards.push(`<div class="res"><div class="res-h"><button class="res-t res-open" data-action="item-open" data-id="${x.id}">${itemIco(x.icon)}${esc(x.name)}</button><span class="res-n">${x.charges - x.chargesUsed}/${x.charges}</span></div>
-      <div class="res-p">${pipRow(x.charges, x.chargesUsed, (on) => `data-action="inv-charge" data-id="${x.id}" aria-label="${esc(x.name)}: ${on ? "потратить заряд" : "вернуть заряд"}"`, x.pip, itemSpent(x))}</div>
+      <div class="res-p">${itemChargePips(x)}</div>
       <small class="res-s">Заряды предмета</small></div>`);
   }
   return `<section class="panel" style="--gem: var(--gem-${c.gem})">
@@ -3702,7 +4056,7 @@ function spellbookBlock(c, known) {
     const openPair = list.find(([, s]) => s.i === spUi.open);
     return `<div class="sbk-row">
       <div class="sbk-l"><b>${l === 0 ? "0" : ROMAN[l]}</b><span>${l === 0 ? "заговоры" : "круг"}</span>${l > 0 ? `<small>${list.filter(([k]) => k.p).length}/${list.length} подг.</small>` : ""}${sl ? `<small>${sl.max - sl.used}/${sl.max} яч.</small>` : ""}</div>
-      <div class="sbk-chips">${list.map(([k, s]) => `<span class="schip ${l === 0 ? "cantrip" : k.p === 2 ? "on always" : k.p ? "on" : ""} ${spUi.open === s.i ? "sel" : ""}">${l > 0 ? `<button class="schip-p" data-action="spell-prep" data-i="${s.i}" aria-pressed="${!!k.p}" aria-label="${prepTitle(k)}: ${esc(s.n)}. Нажмите, чтобы изменить" title="${prepTitle(k)}"><span class="pip ${prepPip(k)}"></span></button>` : ""}<button class="schip-n" data-action="spell-toggle" data-i="${s.i}" title="${esc(s.r)}" aria-expanded="${spUi.open === s.i}">${esc(s.n)}${s.cc ? '<sup title="Концентрация">К</sup>' : ""}${s.rt ? '<sup title="Ритуал">Р</sup>' : ""}</button></span>`).join("")}</div>
+      <div class="sbk-chips">${list.map(([k, s]) => `<span class="schip ${l === 0 ? "cantrip" : k.p === 2 ? "on always" : k.p ? "on" : ""} ${spUi.open === s.i ? "sel" : ""}">${l > 0 && !k.granted ? `<button class="schip-p" data-action="spell-prep" data-i="${s.i}" aria-pressed="${!!k.p}" aria-label="${prepTitle(k)}: ${esc(s.n)}. Нажмите, чтобы изменить" title="${prepTitle(k)}"><span class="pip ${prepPip(k)}"></span></button>` : ""}<button class="schip-n" data-action="spell-toggle" data-i="${s.i}" title="${esc(s.r)}${k.granted ? " · От умения друида" : ""}" aria-expanded="${spUi.open === s.i}">${esc(s.n)}${s.cc ? '<sup title="Концентрация">К</sup>' : ""}${s.rt ? '<sup title="Ритуал">Р</sup>' : ""}</button></span>`).join("")}</div>
     </div>${openPair ? `<div class="sbk-det">${mySpellRow(c, openPair[0], openPair[1])}</div>` : ""}`;
   }).join("");
   return `<div class="sbk-sum"><span><span class="pip on"></span>подготовлено <b>${prep}</b></span>${always ? `<span><span class="pip x2"></span>всегда подготовлено <b>${always}</b></span>` : ""}<span><span class="pip"></span>не подготовлено <b>${leveled.length - prep - always}</b></span><span class="muted-s">Ромбик слева: не подготовлено → подготовлено → всегда подготовлено. Название открывает описание</span></div>
@@ -3892,8 +4246,9 @@ document.addEventListener("click", (e) => {
     case "close-modal-bg": if (e.target === a) { state.modal = null; renderLayer(); } break;
     case "scheme": chooseScheme(a.dataset.k); render(); break;
     case "b-goto": { const i = num(a.dataset.i); if (i <= bd.step) { bd.step = i; bd.error = ""; renderMain(); } break; }
+    case "b-edition": bd.edition = a.dataset.k; bd.error = ""; renderMain(); break;
     case "b-cls": bd.cls = a.dataset.k; bd.skills = []; bd.kit = 0; bd.error = ""; if (bd.method === "standard") { const order = [CLASSES_RULES[bd.cls].primary, "con", "dex", "wis", "str", "int", "cha"].filter((v, i, arr) => arr.indexOf(v) === i); order.forEach((k, i) => (bd.assign[k] = i)); } renderMain(); break;
-    case "b-species": bd.species = a.dataset.k; bd.extraSkill = ""; bd.error = ""; renderMain(); break;
+    case "b-species": bd.species = a.dataset.k; bd.extraSkill = ""; bd.size = ""; bd.extraTool = ""; bd.error = ""; renderMain(); break;
     case "b-bg": bd.background = a.dataset.k; bd.plus2 = ""; bd.plus1 = ""; bd.skills = bd.skills.filter((x) => !bgSkills().includes(x)); if (bgSkills().includes(bd.extraSkill)) bd.extraSkill = ""; bd.error = ""; renderMain(); break;
     case "b-method": {
       const prev = bScores(); bd.method = a.dataset.k;
@@ -3963,12 +4318,13 @@ document.addEventListener("click", (e) => {
     case "sb-toggle": sb.open = sb.open === a.dataset.i ? null : a.dataset.i; refreshBrowser(); break;
     case "sb-add": {
       const i = a.dataset.i, list = c.spellcasting.spells, idx = list.findIndex((x) => x.i === i);
+      if (druidGrantedSpells(c).includes(i)) break;
       if (idx >= 0) list.splice(idx, 1); else list.push({ i, p: false });
       touch(c); renderMain(); refreshBrowser(); break;
     }
     case "sb-level": { const l = num(a.dataset.l); sb.levels = sb.levels.includes(l) ? sb.levels.filter((x) => x !== l) : [...sb.levels, l]; sb.limit = 50; renderLayer(); break; }
     case "sb-ritual": sb.ritual = !sb.ritual; sb.limit = 50; renderLayer(); break;
-    case "sb-clear": Object.assign(sb, { q: "", cls: "", levels: [], school: "", time: "", ritual: false, conc: "", limit: 50 }); renderLayer(); break;
+    case "sb-clear": Object.assign(sb, { q: "", cls: "", source: "", levels: [], school: "", time: "", ritual: false, conc: "", limit: 50 }); renderLayer(); break;
     case "sb-more": sb.limit += 50; refreshBrowser(); break;
     case "spell-toggle": spUi.open = spUi.open === a.dataset.i ? null : a.dataset.i; renderMain(); break;
     case "spell-prep": { const k = c.spellcasting.spells.find((x) => x.i === a.dataset.i); if (k) { k.p = k.p === 2 ? false : k.p ? 2 : true; touch(c); renderMain(); } break; }
@@ -3980,6 +4336,8 @@ document.addEventListener("click", (e) => {
     case "short-rest": {
       if (classKey(c) === "warlock") for (const k of Object.keys(c.spellcasting.slots)) c.spellcasting.slots[k].used = 0;
       for (const e of [...c.feats, ...c.features]) if (e.reset === "short") e.used = 0;
+      const wildShape = c.features.find((e) => e.ref === WILD_SHAPE_REF);
+      if (wildShape) wildShape.used = Math.max(0, wildShape.used - 1);
       touch(c); render(); toast(classKey(c) === "warlock" ? "Короткий отдых: ячейки договора восстановлены" : "Короткий отдых: тратьте кости хитов, чтобы лечиться", "moon"); break;
     }
     case "hp": {
@@ -4014,14 +4372,14 @@ document.addEventListener("click", (e) => {
     case "fd-remove": { const idx = num(a.dataset.idx), e = c.feats[idx]; if (!e) break; c.feats.splice(idx, 1); if (state.modal?.idx != null) state.modal = null; touch(c); render(); toast(`«${e.name || "Черта"}» убрана`, "trash"); break; }
     case "b-cab": { const l = bd.cbg.ab, k = a.dataset.k; bd.cbg.ab = l.includes(k) ? l.filter((x) => x !== k) : l.length < 3 ? [...l, k] : l; bd.plus2 = bd.plus1 = ""; bd.error = ""; renderMain(); break; }
     case "b-csk": { const l = bd.cbg.skills, k = a.dataset.k; bd.cbg.skills = l.includes(k) ? l.filter((x) => x !== k) : l.length < 2 ? [...l, k] : l; bd.skills = bd.skills.filter((x) => !bd.cbg.skills.includes(x)); if (bd.cbg.skills.includes(bd.extraSkill)) bd.extraSkill = ""; bd.error = ""; renderMain(); break; }
-    case "level-up": if (c.level >= 20) break; state.modal = { type: "levelup", hpMode: "avg", roll: 0, asi: "2", a1: "", a2: "", picks: null, slots: true }; loadFeatures(); renderLayer(); break;
+    case "level-up": if (c.level >= 20) break; state.modal = { type: "levelup", hpMode: "avg", roll: 0, asi: "2", a1: "", a2: "", picks: null, slots: true }; loadFeatures(); if (classKey(c) === "druid") loadFeatDb(); renderLayer(); break;
     case "lu-hp": state.modal.hpMode = a.dataset.k; renderLayer(); break;
     case "lu-roll": state.modal.roll = 1 + Math.floor(Math.random() * num(c.hitDice.die, 8)); renderLayer(); break;
     case "lu-pick": { const p = state.modal.picks || (state.modal.picks = {}); p[a.dataset.i] = !p[a.dataset.i]; renderLayer(); break; }
     case "lu-asi": state.modal.asi = a.dataset.k; renderLayer(); break;
     case "lu-slots": state.modal.slots = state.modal.slots === false; renderLayer(); break;
     case "lu-apply": {
-      const m = state.modal, toFeat = luCalc(c, m).asi && m.asi === "feat", err = applyLevelUp(c, m);
+      const m = state.modal, r = luCalc(c, m), toFeat = !r.druidFeatOptions && r.asi && m.asi === "feat", err = applyLevelUp(c, m);
       if (err) { m.error = err; renderLayer(); break; }
       state.modal = null;
       if (toFeat) { state.tab = "features"; ftUi.tf = "avail"; }
@@ -4042,7 +4400,13 @@ document.addEventListener("click", (e) => {
     case "cbt-round": c.combat.round = Math.max(1, c.combat.round + num(a.dataset.d)); c.combat.effects = c.combat.effects.filter((x) => fxLeft(c, x) > -3); touch(c); renderMain(); break;
     case "cbt-reset": c.combat = { on: false, round: 1, effects: [] }; touch(c); renderMain(); toast("Бой сброшен", "clock"); break;
     case "cbt-fx-del": c.combat.effects.splice(num(a.dataset.k), 1); touch(c); renderMain(); break;
-    case "cbt-fx-spell": { const sp = spellById[a.dataset.i]; if (sp && startEffect(c, { name: `${sp.n} (${sp.r})`, dur: spellRounds(sp) })) { touch(c); renderMain(); } break; }
+    case "cbt-fx-spell": {
+      const sp = combatSpell(a.dataset.i);
+      if (!sp) break;
+      const name = sp.i === BLADE_WARD.i ? c.features.find(isBladeWard)?.name || sp.r : `${sp.n} (${sp.r})`;
+      if (startEffect(c, { name, dur: spellRounds(sp) })) { touch(c); renderMain(); }
+      break;
+    }
     case "cbt-fx-add": { const e = [...c.feats, ...c.features].find((x) => x.name === a.dataset.n); if (e && startEffect(c, e)) { touch(c); renderMain(); } break; }
     case "rite-open": state.modal = { type: "rite", list: a.dataset.list, i: num(a.dataset.i) }; renderLayer(); break;
     case "item-open": state.modal = { type: "rite", id: a.dataset.id }; renderLayer(); break;
@@ -4058,7 +4422,9 @@ document.addEventListener("click", (e) => {
     case "ft-rite": { const e = c[a.dataset.list][num(a.dataset.i)]; if (e) { setRite(e, !e.rite); touch(c); renderMain(); } break; }
     case "ft-use": { const e = c[a.dataset.list][num(a.dataset.i)]; if (e) {
       const spend = a.dataset.avail === "1";
-      e.used = clamp(num(e.used) + (spend ? 1 : -1), 0, e.uses);
+      const used = num(e.used), next = clamp(used + (spend ? 1 : -1), 0, e.uses);
+      if (next === used) break;
+      e.used = next;
       if (spend && startEffect(c, e)) toast(`${e.name.split(" (")[0]}: ${durText(num(e.dur))}`, "clock");
       if (!spend && c.combat.on) { const k = c.combat.effects.findIndex((x) => x.name === e.name && x.start === c.combat.round); if (k >= 0) c.combat.effects.splice(k, 1); }
       touch(c); renderMain(); if (state.modal?.type === "rite") renderLayer(); } break; }
@@ -4140,6 +4506,15 @@ document.addEventListener("input", (e) => {
       if (other) bd.assign[other] = bd.assign[ab];
       bd.assign[ab] = v; renderMain();
     } else if (k.startsWith("base.")) bd.base[k.slice(5)] = clamp(Math.round(num(t.value, 10)), 3, 20);
+    else if (k.startsWith("druid.")) { bd.druid[k.slice(6)] = t.value; bd.error = ""; renderMain(); }
+    else if (k.startsWith("advance.")) {
+      const [, level, field] = k.split(".");
+      const pick = bd.advances[level] ||= {};
+      if (field === "feat") { pick.a1 = ""; pick.a2 = ""; }
+      pick[field] = t.value;
+      bd.error = ""; renderMain();
+    }
+    else if (k === "subclass") { bd.subclass = t.value; bd.error = ""; renderMain(); }
     else if (k.startsWith("cbg.")) { bd.cbg[k.slice(4)] = t.value; if (k === "cbg.feat") renderMain(); }
     else { bd[k] = t.value; if (k === "name") { const el = $("[data-bname]"); if (el) el.textContent = t.value.trim() || "Безымянный"; } if (k === "plus2" && bd.plus1 === bd.plus2) bd.plus1 = ""; if (k === "plus2" || k === "plus1") renderMain(); }
     return;
@@ -4157,7 +4532,7 @@ document.addEventListener("input", (e) => {
     return;
   }
   if (t.dataset.sb) { sb[t.dataset.sb] = t.value; sb.limit = 50; refreshBrowser(); return; }
-  if (t.dataset.lu && state.modal?.type === "levelup") { state.modal[t.dataset.lu] = t.value; if (t.dataset.lu === "a1" && state.modal.a2 === t.value) state.modal.a2 = ""; renderLayer(); return; }
+  if (t.dataset.lu && state.modal?.type === "levelup") { state.modal[t.dataset.lu] = t.value; if (t.dataset.lu === "circle") state.modal.picks = null; if (t.dataset.lu === "druidFeat") state.modal.druidBoost = ""; if (t.dataset.lu === "a1" && state.modal.a2 === t.value) state.modal.a2 = ""; renderLayer(); return; }
   if (t.dataset.fb) { fb[t.dataset.fb] = t.value; fb.limit = 60; fb.open = null; refreshFeats(); return; }
   if (t.id === "hp-amt") { state_hpAmt = t.value; return; }
   if (t.id === "w-amt") { walletUi.amt = t.value; return; }
