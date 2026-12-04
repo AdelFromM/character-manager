@@ -246,6 +246,13 @@ button { cursor: pointer; }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--arcane); }
 
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.guest-view { padding: 16px 0 32px; }
+.guest-view details > summary { cursor: pointer; overflow-wrap: anywhere; }
+.guest-view details > summary + * { margin-top: 12px; }
+.guest-list { display: grid; gap: 8px; }
+.guest-list > details { padding: 9px 0; border-top: 1px solid var(--line); }
+.guest-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.guest-sketch { width: 100%; height: auto; background: var(--surface-2); border-radius: 10px; }
 .cols { display: grid; gap: 16px; grid-template-columns: 1fr; }
 @media (min-width: 860px) { .cols { grid-template-columns: 1.15fr 1fr; } }
 .stack { display: grid; gap: 16px; min-width: 0; }
@@ -1806,6 +1813,8 @@ function writeLocalSoon() {
 
 let db = null, userId = null, charsCol = null, appDoc = null;
 const pending = new Map(); // id -> { timer, inflight, dirty }
+const SUPABASE_URL = "https://ocpmfeysiajmgestsllc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_3-1s5bmg2IqtP1zlKMdB6Q_b_fHJxez";
 let cloudClient, cloudOwner, cloudReady = false, cloudBusy = false, cloudError = false;
 let cloudScheduled;
 const cloudChanges = new Map();
@@ -1902,6 +1911,10 @@ function handleWriteError(e) {
 function touch(c) { c.updatedAt = Date.now(); scheduleSave(c.id); }
 
 async function initStorage() {
+  if (location.hash.startsWith("#guest=")) {
+    initGuestView(location.hash.slice(7));
+    return;
+  }
   if (location.protocol === "https:" && !window.claude?.use) {
     await initSupabase();
     return;
@@ -1959,7 +1972,7 @@ async function initSupabase() {
       sdk.onerror = reject;
       document.head.append(sdk);
     });
-    cloudClient = window.supabase.createClient("https://ocpmfeysiajmgestsllc.supabase.co", "sb_publishable_3-1s5bmg2IqtP1zlKMdB6Q_b_fHJxez");
+    cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     const { data } = await cloudClient.auth.getSession();
     if (data.session) {
       try { await openCloud(data.session.user.id); return; }
@@ -2031,6 +2044,153 @@ async function openCloud(owner) {
   saveCloudChanges();
 }
 
+/* ---------- Guest links ---------- */
+const guest = { token: "", sheet: null, snapshot: "", busy: false, message: "" };
+const GUEST_LINK_TOKEN = /^[0-9a-f]{64}$/;
+const guestLink = (token) => new URL(location.pathname + "#guest=" + token, location.origin).href;
+const guestSetupMissing = (error) => ["PGRST205", "42P01"].includes(error?.code);
+
+function initGuestView(token) {
+  state.mode = "guest";
+  state.ready = true;
+  guest.token = token;
+  setStore("local", "Только просмотр");
+  if (location.protocol !== "https:" || !GUEST_LINK_TOKEN.test(token)) {
+    guest.message = "Гостевая ссылка недействительна.";
+    render();
+    return;
+  }
+  guest.message = "Загружаем лист персонажа…";
+  render();
+  refreshGuestSheet();
+  setInterval(() => { if (!document.hidden) refreshGuestSheet(); }, 15000);
+  addEventListener("focus", refreshGuestSheet);
+}
+
+async function refreshGuestSheet() {
+  if (guest.busy) return;
+  guest.busy = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  let sheet = null, message = "";
+  try {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/read_character_share", {
+      method: "POST",
+      credentials: "omit",
+      cache: "no-store",
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ share_token: guest.token }),
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error(response.status);
+    sheet = await response.json();
+    if (!isObj(sheet)) message = "Гостевая ссылка недействительна или доступ отозван.";
+  } catch {
+    message = "Не удалось загрузить лист. Повторим автоматически.";
+  } finally {
+    clearTimeout(timeout);
+    guest.busy = false;
+  }
+  const snapshot = isObj(sheet) ? JSON.stringify(sheet) : "";
+  if (snapshot === guest.snapshot && message === guest.message) return;
+  guest.snapshot = snapshot;
+  guest.message = message;
+  guest.sheet = snapshot ? normalize(sheet) : null;
+  renderMain();
+  if (!guest.sheet) return;
+  if (!FEATURES && !featErr) loadFeatures();
+  if (!FEAT_DB && !featDbErr) loadFeatDb();
+  if (effectiveKnownSpells(guest.sheet).length && !SPELLS && !spellsErr) loadSpells();
+}
+
+async function openGuestLinks() {
+  if (state.mode !== "supabase" || !cloudReady) return;
+  const m = { type: "guest-links", active: null, error: "" };
+  state.modal = m;
+  renderLayer();
+  try {
+    const { data, error } = await cloudClient.from("manager_character_shares").select("character_id").eq("owner_id", cloudOwner);
+    if (error) throw error;
+    m.active = new Set(data.map((row) => row.character_id));
+  } catch (error) {
+    m.error = guestSetupMissing(error) ? "Гостевой доступ ещё не настроен в Supabase." : "Не удалось загрузить список гостевых ссылок.";
+  }
+  if (state.modal === m) renderLayer();
+}
+
+async function guestLinkAction(action, id) {
+  let m = state.modal;
+  const c = state.chars[id || (m?.type === "guest-link" ? m.id : state.openId)];
+  if (state.mode !== "supabase" || !cloudReady || !c) return;
+  if (action === "open") {
+    const fromList = m?.type === "guest-links" || (m?.type === "guest-link" && m.fromList);
+    m = { type: "guest-link", id: c.id, fromList, token: null, loaded: false, busy: false, error: "" };
+    state.modal = m;
+  }
+  if (m?.type !== "guest-link" || m.id !== c.id || m.busy) return;
+  const linkQuery = () => cloudClient.from("manager_character_shares");
+  const match = (query) => query.eq("owner_id", cloudOwner).eq("character_id", m.id);
+  m.busy = true;
+  m.error = "";
+  renderLayer();
+  try {
+    if (action === "create") {
+      if (!m.loaded || m.token) return;
+      if (cloudChanges.has(m.id)) {
+        m.error = "Дождитесь сохранения листа в облаке и повторите.";
+        return;
+      }
+      const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const { error } = await linkQuery().insert({ owner_id: cloudOwner, character_id: m.id, token });
+      if (error && error.code !== "23505") throw error;
+    } else if (action === "revoke") {
+      if (!m.token) return;
+      const { error } = await match(linkQuery().delete()).eq("token", m.token);
+      if (error) throw error;
+    }
+    const { data, error } = await match(linkQuery().select("token")).maybeSingle();
+    if (error) throw error;
+    m.token = data?.token || "";
+    m.loaded = true;
+  } catch (error) {
+    m.error = guestSetupMissing(error) ? "Гостевой доступ ещё не настроен в Supabase." : "Не удалось обновить гостевой доступ. Проверьте подключение и повторите.";
+  } finally {
+    m.busy = false;
+    if (state.modal === m) renderLayer();
+  }
+}
+
+function guestLinksModal(m) {
+  const characters = sortedChars();
+  return `<div class="scrim" data-action="close-modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <div class="modal-h"><h2 id="mt">Гостевые ссылки</h2><button class="icon-btn" data-action="close-modal" aria-label="Закрыть">${ico("x")}</button></div>
+    ${m.error ? `<p class="err" role="alert">${esc(m.error)}</p><div><button class="btn" data-action="guest-links">Повторить</button></div>`
+      : !m.active ? '<p class="hint" role="status">Загружаем ссылки…</p>'
+      : !characters.length ? '<p class="hint">Добавьте персонажа, чтобы создать гостевую ссылку.</p>'
+      : `<div class="stack">${characters.map((c) => `<div class="srow"><div class="srow-main">
+        <div class="sname"><b>${esc(c.name || "Безымянный персонаж")}</b><span>${m.active.has(c.id) ? "Ссылка активна" : "Ссылки нет"}</span></div>
+        <button class="btn sm" data-action="guest-open" data-id="${esc(c.id)}">${m.active.has(c.id) ? "Управлять" : "Создать ссылку"}</button>
+      </div></div>`).join("")}</div>`}
+  </div></div>`;
+}
+
+function guestLinkModal(m) {
+  const link = m.token ? guestLink(m.token) : "";
+  return `<div class="scrim" data-action="close-modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <div class="modal-h"><h2 id="mt">Гостевой доступ · ${esc(state.chars[m.id]?.name || "Персонаж")}</h2><button class="icon-btn" data-action="close-modal" aria-label="Закрыть">${ico("x")}</button></div>
+    <p>Любой, у кого есть ссылка, сможет посмотреть этот лист, включая заметки. Изменять лист может его владелец.</p>
+    ${link ? `<label class="field"><span class="lbl">Ссылка только для просмотра</span><input class="in" id="guest-link-url" readonly value="${esc(link)}"></label>` : ""}
+    ${m.error ? `<p class="err" role="alert">${esc(m.error)}</p>` : ""}
+    ${m.busy ? '<p class="hint" role="status">Подождите…</p>' : ""}
+    <div class="row-end">
+      ${m.fromList ? '<button class="btn ghost" data-action="guest-links">Все ссылки</button>' : ""}
+      ${link ? `<button class="btn danger" data-action="guest-revoke" ${m.busy ? "disabled" : ""}>Отозвать ссылку</button><button class="btn primary" data-action="guest-copy" ${m.busy ? "disabled" : ""}>${ico("copy")}Скопировать</button>`
+        : m.loaded ? `<button class="btn primary" data-action="guest-create" ${m.busy ? "disabled" : ""}>Создать ссылку</button>`
+        : m.error ? `<button class="btn" data-action="guest-open">Повторить</button>` : ""}
+    </div>
+  </div></div>`;
+}
+
 function subscribe() {
   charsCol.onSnapshot((snap) => {
     const seen = new Set();
@@ -2071,9 +2231,74 @@ function render() {
   renderLayer();
 }
 function renderMain() {
+  if (state.mode === "guest") {
+    renderGuest();
+    return;
+  }
   if (state.view === "sheet" && !current()) { state.view = "list"; state.openId = null; }
   if (state.view === "builder" && !bd) state.view = "list";
   app.innerHTML = state.view === "sheet" ? sheetHTML(current()) : state.view === "builder" ? builderHTML() : listHTML();
+}
+
+function renderGuest() {
+  const c = guest.sheet;
+  if (!c) {
+    app.innerHTML = `<div class="loading" role="status">${esc(guest.message)}</div>`;
+    return;
+  }
+  const open = new Set([...app.querySelectorAll("details[data-guest-section][open]")].map((e) => e.dataset.guestSection));
+  const section = (key, title, body) => body ? `<details class="panel" data-guest-section="${key}" ${open.has(key) ? "open" : ""}><summary>${title}</summary>${body}</details>` : "";
+  const facts = (values) => `<div class="stats">${values.map(([label, value]) => `<div class="stat"><span class="lbl">${esc(label)}</span><b>${esc(value)}</b></div>`).join("")}</div>`;
+  const details = (title, body) => `<details><summary>${esc(title)}</summary>${body}</details>`;
+  const list = (items) => items.length ? `<div class="guest-list">${items.join("")}</div>` : "";
+  const paragraph = (value) => `<p class="guest-copy">${esc(value)}</p>`;
+  const skills = facts(SKILLS.map(([key, name]) => [name, sign(effSkill(c, key))]));
+  const profs = Object.keys(PROF_OPTS).map((key) => {
+    const values = [...c.prof[key].map((id) => PROF_LABEL[key + ":" + id]), c.prof.notes[key]].filter(Boolean).join(", ");
+    return values ? `<div><b>${esc(PROF_OPTS[key].title)}</b> · ${esc(values)}</div>` : "";
+  }).join("");
+  const features = [...c.feats, ...c.features].map((e) => {
+    const feat = featDbById[e.ref];
+    const desc = e.desc || feat?.dr || feat?.de || featById[e.ref]?.d || "";
+    return details(e.name + (e.uses ? ` · ${e.uses - e.used}/${e.uses}` : ""), desc ? `<div class="stext">${mdText(desc)}</div>` : "");
+  });
+  const spells = effectiveKnownSpells(c).map(({ i, p }) => {
+    const spell = spellById[i];
+    const title = (spell?.r || i) + (p === 2 ? " · всегда подготовлено" : p ? " · подготовлено" : "");
+    return details(title, spell ? spellDetails(spell) : "");
+  });
+  const slots = Object.entries(c.spellcasting.slots).map(([level, s]) => [`${level} круг`, `${s.max - s.used}/${s.max}`]);
+  const inventory = c.inventory.map((item) => details(`${item.name} × ${item.qty}${item.equipped ? " · экипировано" : ""}`,
+    paragraph([itemMeta(item), item.attuned ? "Настроено" : "", item.notes].filter(Boolean).join("\n"))));
+  const notes = [["Личность", c.notes.personality], ["Внешность", c.notes.appearance], ["Квента", c.notes.backstory], ["Заметки к игре", c.notes.notes]]
+    .filter(([, value]) => value).map(([title, value]) => details(title, paragraph(value)));
+  const sketches = c.sketches.map((page, index) => details(page.name, `<canvas class="guest-sketch" width="${SK_SIZE.w}" height="${SK_SIZE.h}" data-guest-sketch="${index}" aria-label="${esc(page.name)}"></canvas>`));
+  const conditions = c.conditions.map((key) => COND[key]?.n).filter(Boolean);
+  const combat = c.combat.on ? `<p>Ход ${c.combat.round}</p>${c.combat.effects.map((effect) => {
+    const left = Math.max(0, fxLeft(c, effect));
+    return `<p>${esc(effect.name)} · ${left ? left + " " + roundsRu(left) : "завершён"}</p>`;
+  }).join("")}` : "";
+  app.innerHTML = `<div class="guest-view stack">
+    <section class="sheet-head" style="--gem: var(--gem-${c.gem})">
+      ${charBadge(c.icon, "crystal glint")}
+      <div><h1>${esc(c.name || "Безымянный персонаж")}</h1><p class="headline">${esc([headline(c), `Уровень ${c.level}`, c.background, c.alignment].filter(Boolean).join(" · "))}</p></div>
+    </section>
+    <section class="panel">
+      ${facts([["Хиты", `${c.hp.current}/${effMax(c)}`], ["Временные хиты", c.hp.temp], ["КД", c.ac], ["Скорость", `${c.speed} фт`], ["Инициатива", sign(effInit(c))], ["Бонус мастерства", sign(profBonus(c))], ["Кости хитов", `${c.level - c.hitDice.spent}/${c.level}к${c.hitDice.die}`], ["Вдохновение", c.inspiration ? "Есть" : "Нет"], ["Спасброски от смерти", `${c.deathSaves.success} успеха / ${c.deathSaves.fail} провала`]])}
+      ${conditions.length ? paragraph(conditions.join(", ")) : ""}
+      ${combat}
+      ${facts(ABILITIES.map(({ k, n }) => [n, `${c.abilities[k]} · спасбросок ${calc("save:" + k, c)}`]))}
+    </section>
+    ${section("skills", "Навыки и владения", skills + profs)}
+    ${section("features", "Черты, умения и ресурсы", list(features))}
+    ${section("spells", "Заклинания", (slots.length ? facts(slots) : "") + list(spells))}
+    ${section("gear", "Снаряжение и монеты", facts(COINS.map(([key, , name]) => [name, c.coins[key]])) + list(inventory))}
+    ${section("notes", "Заметки и рисунки", list([...notes, ...sketches]))}
+  </div>`;
+  for (const canvas of app.querySelectorAll("[data-guest-sketch]")) {
+    const ctx = canvas.getContext("2d");
+    if (ctx) c.sketches[num(canvas.dataset.guestSketch)].strokes.forEach((stroke) => skDrawStroke(ctx, stroke));
+  }
 }
 
 function sortedChars() {
@@ -2101,6 +2326,7 @@ function listHTML() {
       <p>Выберите персонажа, чтобы открыть его лист, или создайте нового. Всё сохраняется автоматически.</p>
     </div>
     <div class="actions">
+      ${state.mode === "supabase" ? '<button class="btn" data-action="guest-links">Гостевые ссылки</button>' : ""}
       <button class="btn" data-action="import">${ico("import")}Импорт</button>
       <button class="btn" data-action="export-all" ${all.length ? "" : "disabled"}>${ico("export")}Экспорт всех</button>
       <button class="btn primary" data-action="new">${ico("plus")}Новый персонаж</button>
@@ -2180,7 +2406,7 @@ function area(label, path, value, ph = "") {
 function sheetHTML(c) {
   const tabs = [["main", "Лист", "sheet"], ["spells", "Заклинания", "pentagram"], ["features", "Особенности", "star"], ["gear", "Снаряжение", "bag"], ["notes", "Заметки", "scroll"]];
   return `
-  <div style="padding-top:14px"><button class="btn ghost" data-action="back">${ico("back")}Все персонажи</button></div>
+  <div class="row-btns" style="padding-top:14px"><button class="btn ghost" data-action="back">${ico("back")}Все персонажи</button>${state.mode === "supabase" ? '<button class="btn" data-action="guest-open">Гостевой доступ</button>' : ""}</div>
   <section class="sheet-head" style="--gem: var(--gem-${c.gem})">
     <button class="gem-pick" data-action="toggle-gems" aria-label="Знак и цвет персонажа" title="Знак и цвет персонажа" aria-expanded="${!!state.gemsOpen}">${charBadge(c.icon, "crystal glint")}</button>
     <div style="min-width:0">
@@ -4088,6 +4314,8 @@ function customBgForm() {
 function renderLayer() {
   const m = state.modal;
   if (!m) { $("#layer").innerHTML = ""; return; }
+  if (m.type === "guest-links") { $("#layer").innerHTML = guestLinksModal(m); return; }
+  if (m.type === "guest-link") { $("#layer").innerHTML = guestLinkModal(m); return; }
   const prevScroll = $("#layer .modal")?.scrollTop || 0;
   if (m.type === "item") {
     $("#layer").innerHTML = itemModal();
@@ -4212,6 +4440,7 @@ function refreshCalcs(c) {
 }
 
 document.addEventListener("click", (e) => {
+  if (state.mode === "guest") return;
   const a = e.target.closest("[data-action]");
   if (!a) { if (state.menuFor) { state.menuFor = null; render(); } return; }
   const act = a.dataset.action, id = a.dataset.id, c = current();
@@ -4220,6 +4449,18 @@ document.addEventListener("click", (e) => {
     case "new": newBuild(); state.view = "builder"; state.openId = null; state.menuFor = null; render(); window.scrollTo(0, 0); break;
     case "b-blank": { const n = blankCharacter(); state.chars[n.id] = n; touch(n); openChar(n.id); setTimeout(() => $("#f-name")?.focus(), 30); break; }
     case "open": openChar(id); break;
+    case "guest-links": openGuestLinks(); break;
+    case "guest-open": guestLinkAction("open", id); break;
+    case "guest-create": guestLinkAction("create"); break;
+    case "guest-revoke": guestLinkAction("revoke"); break;
+    case "guest-copy": {
+      const field = $("#guest-link-url");
+      if (state.modal?.type !== "guest-link" || !field) break;
+      const select = () => { field.focus(); field.select(); };
+      if (navigator.clipboard) navigator.clipboard.writeText(field.value).then(() => toast("Ссылка скопирована"), select);
+      else select();
+      break;
+    }
     case "back": state.view = "list"; state.openId = null; try { history.replaceState(null, "", location.pathname + location.search); } catch {} render(); break;
     case "menu": state.menuFor = state.menuFor === id ? null : id; state.confirmFor = null; render(); break;
     case "duplicate": { const d = clone(state.chars[id]); d.id = uid(); d.name = (d.name || "Безымянный") + " (копия)"; d.example = false; d.createdAt = d.updatedAt = Date.now(); state.chars[d.id] = d; touch(d); state.menuFor = null; render(); toast("Копия создана"); break; }
@@ -4786,6 +5027,7 @@ function animSlots(root, prev) {
   });
 }
 renderMain = function () {
+  if (state.mode === "guest") { _renderMain(); measureBars(); return; }
   const c = current(), tag = (c ? c.id : "") + ":" + state.view + ":" + state.tab;
   const prev = V2.renderTag === tag ? slotMap(app) : null;
   hideKp(true); hideTip();
