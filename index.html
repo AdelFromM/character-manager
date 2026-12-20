@@ -1268,6 +1268,33 @@ body { overflow-x: clip; }
 @keyframes v2dieLand { 0% { transform: translateY(-30px) scale(1.25); } 20% { transform: translateY(-30px) scale(1); } 75% { transform: translateY(-30px) scale(1); opacity: 1; } 100% { transform: translateY(-44px) scale(.7); opacity: 0; } }
 .v2-bp { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 15%, var(--blood) 40%, var(--sac) 100%); box-shadow: 0 0 10px var(--sac); }
 .schip.always { border: 1px solid color-mix(in srgb, var(--glow) 70%, transparent); background: color-mix(in srgb, var(--glow) 16%, var(--surface)); }
+.patron-spell { --origin: color-mix(in srgb, #a652f4 74%, var(--ink)); }
+.warlock-spell { --origin: color-mix(in srgb, #218af1 74%, var(--ink)); }
+.schip:is(.patron-spell, .warlock-spell) {
+  border: 1px solid color-mix(in srgb, var(--origin) 86%, var(--line));
+  background: color-mix(in srgb, var(--origin) 15%, var(--surface));
+  outline-color: var(--origin);
+}
+.spell-key + .sbook .schip.rite-spell {
+  border-color: color-mix(in srgb, var(--muted) 55%, var(--line));
+  background: var(--surface-2);
+}
+.spell-key + .sbook .schip-n sup { color: color-mix(in srgb, var(--ink) 65%, var(--glow)); }
+.sdet a, .familiar-panel a { color: color-mix(in srgb, var(--arcane) 76%, var(--ink)); }
+.familiar summary:hover { background:var(--surface-2); }
+.spell-key span::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--origin); }
+.familiar summary { cursor:pointer; padding:12px 4px; font-size:14px; }
+.familiar summary span { float:right; color:var(--muted); font-size:13px; }
+.familiar summary small { display:block; margin:4px 0 0 16px; color:var(--muted); font-size:13px; }
+.familiar .sdet { padding-left:4px; }
+.familiar-stats { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; }
+.familiar-stats > div { display:grid; text-align:center; gap:4px; padding:8px 0; border-radius:10px; background:var(--surface-2); }
+.familiar-stats small { color:var(--muted); }
+@media (max-width:560px) {
+  .familiar-stats { grid-template-columns:repeat(3,1fr); }
+  .sbk-det .srow-main { grid-template-columns:28px minmax(0,1fr); }
+  .sbk-det .sbtns { grid-column:2 / -1; flex-wrap:wrap; }
+}
 /* HP, stats and the abilities column live only on the Sheet tab */
 .v2-hud:not([data-tab="main"]) .hud > :not(.hud-tools) { display: none; }
 .v2-hud:not([data-tab="main"]) { display: flex; align-items: center; gap: 10px; padding: 6px 10px 0; }
@@ -3098,6 +3125,18 @@ const initDetail = (c, S = condState(c)) => [
 
 // Ритуалы из книг правил 2014 и дополнений проекта.
 const KNOWLEDGE_RITUALS = [
+  {
+    i: "kr-conjure-familiar", n: "Conjure Familiar", r: "Призыв фамильяра · LL", l: 1, s: "conjuration", c: [],
+    t: "1 ч + 10 мин", tc: "long", rg: "10 feet", rt: true, cc: false, cp: "V S M", m: "капля твоей крови, расходуется",
+    du: "Instantaneous", src: "LaserLlama",
+    d: "Призови послушного духа в облике зверя ПО 0. Выбери тип духа — небожитель, фея или исчадие. У тебя может быть один фамильяр. Повтори ритуал для смены формы. Отдельно учти снижение максимума хитов на 1 до конца следующего долгого отдыха после гибели фамильяра. При 0 хитов он погибает.\nОн действует в твой ход, выполняет команды, может помогать, но не атакует. Действием можно убрать его в карманное измерение, отпустить навсегда или вернуть из измерения в видимое свободное место в пределах 10 футов.\nВ пределах 100 футов доступны телепатия и передача заклинания с дистанцией «Касание» через реакцию фамильяра. Применяется твоя заклинательная характеристика. Действием можно переключиться на его чувства, утратив собственные зрение и слух. Связь прерывается при недееспособности или по твоему желанию без действия."
+  },
+  {
+    i: "kr-speak-with-dead", n: "Speak with Dead", r: "Разговор с мёртвыми · LL", l: 3, s: "necromancy", c: [],
+    t: "10 мин + 10 мин", tc: "long", rg: "10 feet", rt: true, cc: false, cp: "V S M", m: "две золотые монеты, расходуются",
+    du: "1 minute", src: "LaserLlama",
+    d: "За минуту задай до трёх вопросов телу гуманоида со ртом. Нежить не подходит. Если на это тело уже накладывали заклинание за последние 10 дней, оно провалится.\nОтвечает сохранившийся отпечаток сознания. Ему доступны только прижизненные сведения. Он не усваивает новое и не предсказывает будущее. Ответы обычно кратки и загадочны, правдивость не гарантирована."
+  },
   {"i":"kr-alarm","n":"Alarm","r":"Тревога","l":1,"s":"abjuration","c":[],"t":"1 мин + 10 мин","tc":"long","rg":"30 feet","rt":true,"cc":false,"cp":"V S M","m":"a tiny bell and a piece of fine silver wire","du":"8 hours","d":"You set an alarm against unwanted intrusion. Choose a door, a window, or an area within range that is no larger than a 20-foot cube. Until the spell ends, an alarm alerts you whenever a Tiny or larger creature touches or enters the warded area. When you cast the spell, you can designate creatures that won't set off the alarm. You also choose whether the alarm is mental or audible.\nA mental alarm alerts you with a ping in your mind if you are within 1 mile of the warded area. This ping awakens you if you are sleeping.\nAn audible alarm produces the sound of a hand bell for 10 seconds within 60 feet.","src":"PHB"},
   {"i":"kr-ceremony","n":"Ceremony","r":"","l":1,"s":"abjuration","c":[],"t":"1 ч + 10 мин","tc":"long","rg":"touch","rt":true,"cc":false,"cp":"V S M","m":"25 gp worth of powdered silver, which the spell consumes","du":"Instantaneous","d":"You perform a special religious ceremony that is infused with magic. When you cast the spell, choose one of the following rites, the target of which must be within 10 feet of you throughout the casting.\nAtonement\nYou touch one willing creature whose alignment has changed, and you make a 20 Wisdom (Insight) check. On a successful check, you restore the target to its original alignment.\nBless Water\nYou touch one vial of water and cause it to become Holy Water (flask).\nComing of Age\nYou touch one humanoid who is a young adult. For the next 24 hours, whenever the target makes an ability check, it can roll a d4 and add the number rolled to the ability check. A creature can benefit from this rite only once.\nDedication\nYou touch one humanoid who wishes to be dedicated to your god's service. For the next 24 hours, whenever the target makes a saving throw, it can roll a d4 and add the number rolled to the save. A creature can benefit from this rite only once.\nFuneral Rite\nYou touch one corpse, and for the next 7 days, the target can't become undead by any means short of a wish spell.\nWedding\nYou touch adult humanoids willing to be bonded together in marriage. For the next 7 days, each target gains a +2 bonus to AC while they are within 30 feet of each other. A creature can benefit from this rite again only if widowed.","src":"XGE"},
   {"i":"kr-comprehend-languages","n":"Comprehend Languages","r":"Понимание языков","l":1,"s":"divination","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"self","rt":true,"cc":false,"cp":"V S M","m":"a pinch of soot and salt","du":"1 hour","d":"For the duration, you understand the literal meaning of any spoken language that you hear. You also understand any written language that you see, but you must be touching the surface on which the words are written. It takes about 1 minute to read one page of text.\nThis spell doesn't decode secret messages in a text or a glyph, such as an arcane sigil, that isn't part of a written language.","src":"PHB"},
@@ -3105,10 +3144,10 @@ const KNOWLEDGE_RITUALS = [
   {"i":"kr-detect-poison-and-disease","n":"Detect Poison and Disease","r":"Обнаружение ядов и болезней","l":1,"s":"divination","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"self","rt":true,"cc":true,"cp":"V S M","m":"a yew leaf","du":"10 minutes","d":"For the duration, you can sense the presence and location of poisons, poisonous creatures, and diseases within 30 feet of you. You also identify the kind of poison, poisonous creature, or disease in each case.\nThe spell can penetrate most barriers, but it is blocked by 1 foot of stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood or dirt.","src":"PHB"},
   {"i":"kr-find-familiar","n":"Find Familiar","r":"Поиск фамильяра","l":1,"s":"conjuration","c":[],"t":"1 ч + 10 мин","tc":"long","rg":"10 feet","rt":true,"cc":false,"cp":"V S M","m":"10 gp worth of charcoal, incense, and herbs that must be consumed by fire in a brass brazier","du":"Instantaneous","d":"You gain the service of a familiar, a spirit that takes an animal form you choose: bat, cat, crab, frog (toad), hawk, lizard, octopus, owl, poisonous snake, fish (quipper), rat, raven, sea horse, spider, or weasel. Appearing in an unoccupied space within range, the familiar has the statistics of the chosen form, though it is a celestial, fey, or fiend (your choice) instead of a beast.\n{@note Additional animal form choices may be available at the DM's discretion.}\nYour familiar acts independently of you, but it always obeys your commands. In combat, it rolls its own initiative and acts on its own turn. A familiar can't attack, but it can take other actions as normal.\nWhen the familiar drops to 0 hit points, it disappears, leaving behind no physical form. It reappears after you cast this spell again. As an action, you can temporarily dismiss the familiar to a pocket dimension. Alternatively, you can dismiss it forever. As an action while it is temporarily dismissed, you can cause it to reappear in any unoccupied space within 30 feet of you. Whenever the familiar drops to 0 hit points or disappears into the pocket dimension, it leaves behind in its space anything it was wearing or carrying.\nWhile your familiar is within 100 feet of you, you can communicate with it telepathically. Additionally, as an action, you can see through your familiar's eyes and hear what it hears until the start of your next turn, gaining the benefits of any special senses that the familiar has. During this time, you are deafened and blinded with regard to your own senses.\nYou can't have more than one familiar at a time. If you cast this spell while you already have a familiar, you instead cause it to adopt a new form. Choose one of the forms from the above list. Your familiar transforms into the chosen creature.\nFinally, when you cast a spell with a range of touch, your familiar can deliver the spell as if it had cast the spell. Your familiar must be within 100 feet of you, and it must use its reaction to deliver the spell when you cast it. If the spell requires an attack roll, you use your attack modifier for the roll.","src":"PHB"},
   {"i":"kr-identify","n":"Identify","r":"Опознание","l":1,"s":"divination","c":[],"t":"1 мин + 10 мин","tc":"long","rg":"touch","rt":true,"cc":false,"cp":"V S M","m":"a pearl worth at least 100 gp and an owl feather","du":"Instantaneous","d":"You choose one object that you must touch throughout the casting of the spell. If it is a magic item or some other magic-imbued object, you learn its properties and how to use them, whether it requires attunement to use, and how many charges it has, if any. You learn whether any spells are affecting the item and what they are. If the item was created by a spell, you learn which spell created it.\nIf you instead touch a creature throughout the casting, you learn what spells, if any, are currently affecting it.","src":"PHB"},
-  {"i":"kr-illusory-script","n":"Illusory Script","r":"Иллюзорное письмо","l":1,"s":"illusion","c":[],"t":"1 мин + 10 мин","tc":"long","rg":"touch","rt":true,"cc":false,"cp":"S M","m":"a lead-based ink worth at least 10 gp, which the spell consumes","du":"10 days","d":"You write on parchment, paper, or some other suitable writing material and imbue it with a potent illusion that lasts for the duration.\nTo you and any creatures you designate when you cast the spell, the writing appears normal, written in your hand, and conveys whatever meaning you intended when you wrote the text. To all others, the writing appears as if it were written in an unknown or magical script that is unintelligible. Alternatively, you can cause the writing to appear to be an entirely different message, written in a different hand and language, though the language must be one you know.\nShould the spell be dispelled, the original script and the illusion both disappear.\nA creature with truesight can read the hidden message.","src":"PHB"},
+  {"i":"kr-illusory-script","n":"Illusory Script","r":"Иллюзорные письмена","l":1,"s":"illusion","c":[],"t":"1 мин + 10 мин","tc":"long","rg":"touch","rt":true,"cc":false,"cp":"S M","m":"a lead-based ink worth at least 10 gp, which the spell consumes","du":"10 days","d":"You write on parchment, paper, or some other suitable writing material and imbue it with a potent illusion that lasts for the duration.\nTo you and any creatures you designate when you cast the spell, the writing appears normal, written in your hand, and conveys whatever meaning you intended when you wrote the text. To all others, the writing appears as if it were written in an unknown or magical script that is unintelligible. Alternatively, you can cause the writing to appear to be an entirely different message, written in a different hand and language, though the language must be one you know.\nShould the spell be dispelled, the original script and the illusion both disappear.\nA creature with truesight can read the hidden message.","src":"PHB"},
   {"i":"kr-purify-food-and-drink","n":"Purify Food and Drink","r":"Очищение пищи и питья","l":1,"s":"transmutation","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"10 feet","rt":true,"cc":false,"cp":"V S","m":"","du":"Instantaneous","d":"All nonmagical food and drink within a 5-foot-radius sphere centered on a point of your choice within range is purified and rendered free of poison and disease.","src":"PHB"},
   {"i":"kr-speak-with-animals","n":"Speak with Animals","r":"Разговор с животными","l":1,"s":"divination","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"self","rt":true,"cc":false,"cp":"V S","m":"","du":"10 minutes","d":"You gain the ability to comprehend and verbally communicate with beasts for the duration. The knowledge and awareness of many beasts is limited by their intelligence, but at minimum, beasts can give you information about nearby locations and monsters, including whatever they can perceive or have perceived within the past day. You might be able to persuade a beast to perform a small favor for you, at the DM's discretion.","src":"PHB"},
-  {"i":"kr-tenser-s-floating-disk","n":"Tenser's Floating Disk","r":"Диск Тензера","l":1,"s":"conjuration","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"30 feet","rt":true,"cc":false,"cp":"V S M","m":"a drop of mercury","du":"1 hour","d":"This spell creates a circular, horizontal plane of force, 3 feet in diameter and 1 inch thick, that floats 3 feet above the ground in an unoccupied space of your choice that you can see within range. The disk remains for the duration, and can hold up to 500 pounds. If more weight is placed on it, the spell ends, and everything on the disk falls to the ground.\nThe disk is immobile while you are within 20 feet of it. If you move more than 20 feet away from it, the disk follows you so that it remains within 20 feet of you. It can move across uneven terrain, up or down stairs, slopes and the like, but it can't cross an elevation change of 10 feet or more. For example, the disk can't move across a 10-foot-deep pit, nor could it leave such a pit if it was created at the bottom.\nIf you move more than 100 feet from the disk (typically because it can't move around an obstacle to follow you), the spell ends.","src":"PHB"},
+  {"i":"kr-tenser-s-floating-disk","n":"Tenser's Floating Disk","r":"Тензеров парящий диск","l":1,"s":"conjuration","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"30 feet","rt":true,"cc":false,"cp":"V S M","m":"a drop of mercury","du":"1 hour","d":"This spell creates a circular, horizontal plane of force, 3 feet in diameter and 1 inch thick, that floats 3 feet above the ground in an unoccupied space of your choice that you can see within range. The disk remains for the duration, and can hold up to 500 pounds. If more weight is placed on it, the spell ends, and everything on the disk falls to the ground.\nThe disk is immobile while you are within 20 feet of it. If you move more than 20 feet away from it, the disk follows you so that it remains within 20 feet of you. It can move across uneven terrain, up or down stairs, slopes and the like, but it can't cross an elevation change of 10 feet or more. For example, the disk can't move across a 10-foot-deep pit, nor could it leave such a pit if it was created at the bottom.\nIf you move more than 100 feet from the disk (typically because it can't move around an obstacle to follow you), the spell ends.","src":"PHB"},
   {"i":"kr-unseen-servant","n":"Unseen Servant","r":"Невидимый слуга","l":1,"s":"conjuration","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"60 feet","rt":true,"cc":false,"cp":"V S M","m":"a piece of string and a bit of wood","du":"1 hour","d":"This spell creates an invisible, mindless, shapeless, Medium force that performs simple tasks at your command until the spell ends. The servant springs into existence in an unoccupied space on the ground within range. It has AC 10, 1 hit point, and a Strength of 2, and it can't attack. If it drops to 0 hit points, the spell ends.\nOnce on each of your turns as a bonus action, you can mentally command the servant to move up to 15 feet and interact with an object. The servant can perform simple tasks that a human servant could do, such as fetching things, cleaning, mending, folding clothes, lighting fires, serving food, and pouring wine. Once you give the command, the servant performs the task to the best of its ability until it completes the task, then waits for your next command.\nIf you command the servant to perform a task that would move it more than 60 feet away from you, the spell ends.","src":"PHB"},
   {"i":"kr-animal-messenger","n":"Animal Messenger","r":"Посыльный зверь","l":2,"s":"enchantment","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"30 feet","rt":true,"cc":false,"cp":"V S M","m":"a morsel of food","du":"24 hours","d":"By means of this spell, you use an animal to deliver a message. Choose a Tiny beast you can see within range, such as a squirrel, a blue jay, or a bat. You specify a location, which you must have visited, and a recipient who matches a general description, such as \"a man or woman dressed in the uniform of the town guard\" or \"a red-haired dwarf wearing a pointed hat.\" You also speak a message of up to twenty-five words. The target beast travels for the duration of the spell toward the specified location, covering about 50 miles per 24 hours for a flying messenger, or 25 miles for other animals.\nWhen the messenger arrives, it delivers your message to the creature that you described, replicating the sound of your voice. The messenger speaks only to a creature matching the description you gave. If the messenger doesn't reach its destination before the spell ends, the message is lost, and the beast makes its way back to where you cast this spell.","src":"PHB"},
   {"i":"kr-augury","n":"Augury","r":"Гадание","l":2,"s":"divination","c":[],"t":"1 мин + 10 мин","tc":"long","rg":"self","rt":true,"cc":false,"cp":"V S M","m":"specially marked sticks, bones, or similar tokens worth at least 25 gp","du":"Instantaneous","d":"By casting gem-inlaid sticks, rolling dragon bones, laying out ornate cards, or employing some other divining tool, you receive an omen from an otherworldly entity about the results of a specific course of action that you plan to take within the next 30 minutes. The DM chooses from the following possible omens:\nWeal, for good results\nWoe, for bad results\nWeal and woe, for both good and bad results\nNothing, for results that aren't especially good or bad\nThe spell doesn't take into account any possible circumstances that might change the outcome, such as the casting of additional spells or the loss or gain of a companion.\nIf you cast the spell two or more times before completing your next long rest, there is a cumulative 25 chance for each casting after the first that you get a random reading. The DM makes this roll in secret.","src":"PHB"},
@@ -3120,7 +3159,7 @@ const KNOWLEDGE_RITUALS = [
   {"i":"kr-skywrite","n":"Skywrite","r":"","l":2,"s":"transmutation","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"sight","rt":true,"cc":true,"cp":"V S","m":"","du":"1 hour","d":"You cause up to ten words to form in a part of the sky you can see. The words appear to be made of cloud and remain in place for the spell's duration. The words dissipate when the spell ends. A strong wind can disperse the clouds and end the spell early.","src":"XGE"},
   {"i":"kr-wristpocket","n":"Wristpocket","r":"","l":2,"s":"conjuration","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"self","rt":true,"cc":true,"cp":"S","m":"","du":"1 hour","d":"You flick your wrist, causing one object in your hand to vanish. The object, which only you can be holding and can weigh no more than 5 pounds, is transported to an extradimensional space, where it remains for the duration.\nUntil the spell ends, you can use your action to summon the object to your free hand, and you can use your action to return the object to the extradimensional space. An object still in the pocket plane when the spell ends appears in your space, at your feet.","src":"EGW"},
   {"i":"kr-feign-death","n":"Feign Death","r":"Feign Death","l":3,"s":"necromancy","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"touch","rt":true,"cc":false,"cp":"V S M","m":"a pinch of graveyard dirt","du":"1 hour","d":"You touch a willing creature and put it into a cataleptic state that is indistinguishable from death.\nFor the spell's duration, or until you use an action to touch the target and dismiss the spell, the target appears dead to all outward inspection and to spells used to determine the target's status. The target is blinded and incapacitated, and its speed drops to 0. The target has resistance to all damage except psychic damage. If the target is diseased or poisoned when you cast the spell, or becomes diseased or poisoned while under the spell's effect, the disease and poison have no effect until the spell ends.","src":"PHB"},
-  {"i":"kr-leomund-s-tiny-hut","n":"Leomund's Tiny Hut","r":"Хижина Леомунда","l":3,"s":"evocation","c":[],"t":"1 мин + 10 мин","tc":"long","rg":"10 feet","rt":true,"cc":false,"cp":"V S M","m":"a small crystal bead","du":"8 hours","d":"A 10-foot-radius immobile dome of force springs into existence around and above you and remains stationary for the duration. The spell ends if you leave its area.\nNine creatures of Medium size or smaller can fit inside the dome with you. The spell fails if its area includes a larger creature or more than nine creatures. Creatures and objects within the dome when you cast this spell can move through it freely. All other creatures and objects are barred from passing through it. Spells and other magical effects can't extend through the dome or be cast through it. The atmosphere inside the space is comfortable and dry, regardless of the weather outside.\nUntil the spell ends, you can command the interior to become dimly lit or dark. The dome is opaque from the outside, of any color you choose, but it is transparent from the inside.","src":"PHB"},
+  {"i":"kr-leomund-s-tiny-hut","n":"Leomund's Tiny Hut","r":"Хижина Леомунда","l":3,"s":"evocation","c":[],"t":"1 мин + 10 мин","tc":"long","rg":"Self (10-foot-radius hemisphere)","rt":true,"cc":false,"cp":"V S M","m":"a small crystal bead","du":"8 hours","d":"A 10-foot-radius immobile dome of force springs into existence around and above you and remains stationary for the duration. The spell ends if you leave its area.\nNine creatures of Medium size or smaller can fit inside the dome with you. The spell fails if its area includes a larger creature or more than nine creatures. Creatures and objects within the dome when you cast this spell can move through it freely. All other creatures and objects are barred from passing through it. Spells and other magical effects can't extend through the dome or be cast through it. The atmosphere inside the space is comfortable and dry, regardless of the weather outside.\nUntil the spell ends, you can command the interior to become dimly lit or dark. The dome is opaque from the outside, of any color you choose, but it is transparent from the inside.","src":"PHB"},
   {"i":"kr-meld-into-stone","n":"Meld into Stone","r":"Слияние с камнем","l":3,"s":"transmutation","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"touch","rt":true,"cc":false,"cp":"V S","m":"","du":"8 hours","d":"You step into a stone object or surface large enough to fully contain your body, melding yourself and all the equipment you carry with the stone for the duration. Using your movement, you step into the stone at a point you can touch. Nothing of your presence remains visible or otherwise detectable by nonmagical senses.\nWhile merged with the stone, you can't see what occurs outside it, and any Wisdom (Perception) checks you make to hear sounds outside it are made with disadvantage. You remain aware of the passage of time and can cast spells on yourself while merged in the stone. You can use your movement to leave the stone where you entered it, which ends the spell. You otherwise can't move.\nMinor physical damage to the stone doesn't harm you, but its partial destruction or a change in its shape (to the extent that you no longer fit within it) expels you and deals 6d6 bludgeoning damage to you. The stone's complete destruction (or transmutation into a different substance) expels you and deals 50 bludgeoning damage to you. If expelled, you fall prone in an unoccupied space closest to where you first entered.","src":"PHB"},
   {"i":"kr-phantom-steed","n":"Phantom Steed","r":"Призрачный скакун","l":3,"s":"illusion","c":[],"t":"1 мин + 10 мин","tc":"long","rg":"30 feet","rt":true,"cc":false,"cp":"V S","m":"","du":"1 hour","d":"A Large quasi-real, horselike creature appears on the ground in an unoccupied space of your choice within range. You decide the creature's appearance, but it is equipped with a saddle, bit, and bridle. Any of the equipment created by the spell vanishes in a puff of smoke if it is carried more than 10 feet away from the steed.\nFor the duration, you or a creature you choose can ride the steed. The creature uses the statistics for a riding horse, except it has a speed of 100 feet and can travel 10 miles in an hour, or 13 miles at a fast pace. When the spell ends, the steed gradually fades, giving the rider 1 minute to dismount. The spell ends if you use an action to dismiss it or if the steed takes any damage.","src":"PHB"},
   {"i":"kr-water-breathing","n":"Water Breathing","r":"Подводное дыхание","l":3,"s":"transmutation","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"30 feet","rt":true,"cc":false,"cp":"V S M","m":"a short reed or piece of straw","du":"24 hours","d":"This spell grants up to ten willing creatures you can see within range the ability to breathe underwater until the spell ends. Affected creatures also retain their normal mode of respiration.","src":"PHB"},
@@ -3128,6 +3167,12 @@ const KNOWLEDGE_RITUALS = [
   {"i":"kr-divination","n":"Divination","r":"Предсказание","l":4,"s":"divination","c":[],"t":"1 действие + 10 мин","tc":"long","rg":"self","rt":true,"cc":false,"cp":"V S M","m":"incense and a sacrificial offering appropriate to your religion, together worth at least 25 gp, which the spell consumes","du":"Instantaneous","d":"Your magic and an offering put you in contact with a god or a god's servants. You ask a single question concerning a specific goal, event, or activity to occur within 7 days. The DM offers a truthful reply. The reply might be a short phrase, a cryptic rhyme, or an omen.\nThe spell doesn't take into account any possible circumstances that might change the outcome, such as the casting of additional spells or the loss or gain of a companion.\nIf you cast the spell two or more times before finishing your next long rest, there is a cumulative 25 chance for each casting after the first that you get a random reading. The DM makes this roll in secret.","src":"PHB"}
 ];
 const COLLECTIVE_SPELLS = [
+  {
+    i: "ll-hypnotic-pattern-phb", n: "Hypnotic Pattern", r: "Гипнотический узор · 2014", l: 3, s: "illusion", c: ["warlock"],
+    t: "1 action", tc: "action", rg: "120 feet", rt: false, cc: true, cp: "S M", m: "тлеющая палочка благовоний или хрустальный сосуд с фосфоресцирующим веществом",
+    du: "up to 1 minute", src: "PHB 2014",
+    d: "В кубе со стороной 30 футов на мгновение вспыхивает узор. Каждое существо внутри, увидевшее узор, совершает спасбросок Мудрости. При провале оно очаровано, недееспособно и имеет скорость 0.\nДля конкретной цели эффект заканчивается, если она получает урон или другое существо действием выводит её из оцепенения."
+  },
   {"i":"ll-blade-ward","n":"Blade Ward","r":"Защита от оружия","l":0,"s":"abjuration","c":["warlock"],"t":"Бонусное действие","tc":"","rg":"См. описание","rt":false,"cc":true,"cp":"См. описание","du":"См. описание","d":"В течение минуты с концентрацией снижает дробящий, колющий и рубящий урон на 1к4.","src":"LaserLlama"},
   {"i":"ll-booming-blade","n":"Booming Blade","r":"","l":0,"s":"","c":["warlock"],"t":"Бонусное действие","tc":"","rg":"См. описание","rt":false,"cc":false,"cp":"См. описание","du":"См. описание","d":"Окутывает оружие громом. До начала следующего хода его атаки наносят урон громом. У заклинания есть дополнительный эффект при перемещении поражённой цели.","src":"LaserLlama"},
   {"i":"ll-chill-touch","n":"Chill Touch","r":"Леденящее касание","l":0,"s":"necromancy","c":["warlock"],"t":"1 action","tc":"action","rg":"120 feet","rt":false,"cc":false,"cp":"V S","du":"1 round","d":"You create a ghostly, skeletal hand in the space of a creature within range. Make a ranged spell attack against the creature to assail it with the chill of the grave. On a hit, the target takes 1d8 necrotic damage, and it can't regain hit points until the start of your next turn. Until then, the hand clings to the target.\nIf you hit an undead target, it also has disadvantage on attack rolls against you until the end of your next turn.\nThis spell's damage increases by 1d8 when you reach 5th level (2d8), 11th level (3d8), and 17th level (4d8).","h":"","src":"PHB 2014"},
@@ -3141,7 +3186,7 @@ const COLLECTIVE_SPELLS = [
   {"i":"ll-magic-stone","n":"Magic Stone","r":"","l":0,"s":"","c":["warlock"],"t":"1 bonus action","tc":"bonus","rg":"touch","rt":false,"cc":false,"cp":"V S","du":"1 minute","d":"You touch one to three pebbles and imbue them with magic. You or someone else can make a ranged spell attack with one of the pebbles by throwing it or hurling it with a sling. If thrown, a pebble has a range of 60 feet. If someone else attacks with a pebble, that attacker adds your spellcasting ability modifier, not the attacker's, to the attack roll. On a hit, the target takes bludgeoning damage equal to 1d6 + your spellcasting ability modifier. Whether the attack hits or misses, the spell then ends on the stone.\nIf you cast this spell again, the spell ends on any pebbles still affected by your previous casting.","h":"","src":"XGE 2014"},
   {"i":"ll-mind-sliver","n":"Mind Sliver","r":"Расщепление разума","l":0,"s":"enchantment","c":["warlock"],"t":"1 action","tc":"action","rg":"60 feet","rt":false,"cc":false,"cp":"V","du":"1 round","d":"You drive a disorienting spike of psychic energy into the mind of one creature you can see within range. The target must succeed on an Intelligence saving throw or take 1d6 psychic damage and subtract 1d4 from the next saving throw it makes before the end of your next turn.\nThis spell's damage increases by 1d6 when you reach certain levels: 5th level (2d6), 11th level (3d6), and 17th level (4d6).","h":"","src":"TCE 2014"},
   {"i":"ll-minor-illusion","n":"Minor Illusion","r":"Малая иллюзия","l":0,"s":"illusion","c":["warlock"],"t":"1 action","tc":"action","rg":"30 feet","rt":false,"cc":false,"cp":"S M","du":"1 minute","d":"You create a sound or an image of an object within range that lasts for the duration. The illusion also ends if you dismiss it as an action or cast this spell again.\nIf you create a sound, its volume can range from a whisper to a scream. It can be your voice, someone else's voice, a lion's roar, a beating of drums, or any other sound you choose. The sound continues unabated throughout the duration, or you can make discrete sounds at different times before the spell ends.\nIf you create an image of an object—such as a chair, muddy footprints, or a small chest—it must be no larger than a 5-foot cube. The image can't create sound, light, smell, or any other sensory effect. Physical interaction with the image reveals it to be an illusion, because things can pass through it.\nIf a creature uses its action to examine the sound or image, the creature can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the illusion becomes faint to the creature.","h":"","src":"PHB 2014","m":"a bit of fleece"},
-  {"i":"ll-otherworldly-grasp","n":"Otherworldly Grasp","r":"","l":0,"s":"","c":["warlock"],"t":"Действие","tc":"","rg":"См. описание","rt":false,"cc":false,"cp":"См. описание","du":"См. описание","d":"Ближняя атака заклинанием свободной рукой. Некротический урон и временные ХП в размере половины нанесённого урона.","src":"LaserLlama"},
+  {"i":"ll-otherworldly-grasp","n":"Otherworldly Grasp","r":"Потусторонняя хватка · LL","l":0,"s":"necromancy","c":["warlock"],"t":"Действие","tc":"action","rg":"Self","rt":false,"cc":false,"cp":"S M","du":"Instantaneous","d":"Совершите рукопашную атаку заклинанием по одному существу в пределах досягаемости. При попадании нанесите 1к8 некротического урона и по желанию получите временные хиты в размере половины нанесённого урона.\nУрон зависит от общего уровня персонажа. С 5-го уровня он равен 2к8, с 11-го — 3к8, с 17-го — 4к8.","src":"LaserLlama","m":"свободная рука"},
   {"i":"ll-poison-spray","n":"Poison Spray","r":"Ядовитые брызги","l":0,"s":"necromancy","c":["warlock"],"t":"Действие","tc":"","rg":"См. описание","rt":false,"cc":false,"cp":"См. описание","du":"См. описание","d":"Направляет ядовитые испарения на цель.","src":"LaserLlama"},
   {"i":"ll-prestidigitation","n":"Prestidigitation","r":"Фокусы","l":0,"s":"transmutation","c":["warlock"],"t":"1 action","tc":"action","rg":"10 feet","rt":false,"cc":false,"cp":"V S","du":"1 hour","d":"This spell is a minor magical trick that novice spellcasters use for practice. You create one of the following magical effects within range:\nYou create an instantaneous, harmless sensory effect, such as a shower of sparks, a puff of wind, faint musical notes, or an odd odor.\nYou instantaneously light or snuff out a candle, a torch, or a small campfire.\nYou instantaneously clean or soil an object no larger than 1 cubic foot.\nYou chill, warm, or flavor up to 1 cubic foot of nonliving material for 1 hour.\nYou make a color, a small mark, or a symbol appear on an object or a surface for 1 hour.\nYou create a nonmagical trinket or an illusory image that can fit in your hand and that lasts until the end of your next turn.\nIf you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time, and you can dismiss such an effect as an action.","h":"","src":"PHB 2014"},
   {"i":"ll-sword-burst","n":"Sword Burst","r":"Вспышка мечей","l":0,"s":"conjuration","c":["warlock"],"t":"1 action","tc":"action","rg":"5 feet","rt":false,"cc":false,"cp":"V","du":"Instantaneous","d":"Клинки поражают существ вокруг заклинателя. Полный текст и усиление по уровням доступны в справочнике автора.","h":"","src":"LaserLlama"},
@@ -3169,7 +3214,7 @@ const COLLECTIVE_SPELLS = [
   {"i":"ll-sleep","n":"Sleep","r":"Усыпление","l":1,"s":"enchantment","c":["warlock"],"t":"1 action","tc":"action","rg":"90 feet","rt":false,"cc":false,"cp":"V S M","du":"1 minute","d":"This spell sends creatures into a magical slumber. Roll 5d8; the total is how many hit points of creatures this spell can affect. Creatures within 20 feet of a point you choose within range are affected in ascending order of their current hit points (ignoring unconscious creatures).\nStarting with the creature that has the lowest current hit points, each creature affected by this spell falls unconscious until the spell ends, the sleeper takes damage, or someone uses an action to shake or slap the sleeper awake. Subtract each creature's hit points from the total before moving on to the creature with the next lowest hit points. A creature's hit points must be equal to or less than the remaining total for that creature to be affected.\nUndead and creatures immune to being charmed aren't affected by this spell.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 2nd level or higher, roll an additional 5d8 for each slot level above 1st.","src":"PHB 2014","m":"a pinch of fine sand, rose petals, or a cricket"},
   {"i":"ll-hideous-laughter","n":"Tasha's Hideous Laughter","r":"Жуткий смех Таши","l":1,"s":"enchantment","c":["warlock"],"t":"1 action","tc":"action","rg":"30 feet","rt":false,"cc":true,"cp":"V S M","du":"up to 1 minute","d":"Цель совершает спасбросок Мудрости. При провале падает ничком, становится недееспособной и не может встать. Интеллект 4 или ниже даёт невосприимчивость. Цель повторяет спасбросок в конце хода и при каждом получении урона, с преимуществом при уроне.","src":"PHB 2014"},
   {"i":"ll-unseen-servant","n":"Unseen Servant","r":"Невидимый слуга","l":1,"s":"conjuration","c":["warlock"],"t":"1 action","tc":"action","rg":"60 feet","rt":true,"cc":false,"cp":"V S M","du":"1 hour","d":"This spell creates an invisible, mindless, shapeless, Medium force that performs simple tasks at your command until the spell ends. The servant springs into existence in an unoccupied space on the ground within range. It has AC 10, 1 hit point, and a Strength of 2, and it can't attack. If it drops to 0 hit points, the spell ends.\nOnce on each of your turns as a bonus action, you can mentally command the servant to move up to 15 feet and interact with an object. The servant can perform simple tasks that a human servant could do, such as fetching things, cleaning, mending, folding clothes, lighting fires, serving food, and pouring wine. Once you give the command, the servant performs the task to the best of its ability until it completes the task, then waits for your next command.\nIf you command the servant to perform a task that would move it more than 60 feet away from you, the spell ends.","h":"","src":"PHB 2014","m":"a piece of string and a bit of wood"},
-  {"i":"ll-witch-bolt","n":"Witch Bolt","r":"Ведьмин снаряд","l":1,"s":"evocation","c":["warlock"],"t":"Действие","tc":"","rg":"См. описание","rt":false,"cc":false,"cp":"См. описание","du":"См. описание","d":"Поражает цель электричеством и создаёт между вами магическую связь.","src":"LaserLlama"},
+  {"i":"ll-witch-bolt","n":"Witch Bolt","r":"Ведьмовской заряд · LL","l":1,"s":"conjuration","c":["warlock"],"t":"1 action","tc":"action","rg":"30 feet","rt":false,"cc":true,"cp":"V S M","du":"up to 1 minute","d":"Дальнобойная атака заклинанием. При попадании цель получает 1к12 урона электричеством. Пока держится разряд, расстояние между вами не может превышать 30 футов. В каждый следующий свой ход ты можешь действием повторить урон без броска атаки.\nЧтобы отойти дальше или оттащить цель, существо тратит действие и проходит проверку Силы против Сл твоих заклинаний. Иные попытки переместить цель за пределы связи, включая магические, проваливаются. Если тебя вынуждают отдалиться более чем на 30 футов, связь обрывается.","src":"LaserLlama","m":"щепка дерева, поражённого молнией","h":"За каждый круг выше I начальный и повторный урон увеличиваются на 1к12. На III круге оба составляют 3к12."},
   {"i":"ll-cloud-of-daggers","n":"Cloud of Daggers","r":"Облако кинжалов","l":2,"s":"conjuration","c":["warlock"],"t":"1 action","tc":"action","rg":"60 feet","rt":false,"cc":true,"cp":"V S M","du":"up to 1 minute","d":"You fill the air with spinning daggers in a cube 5 feet on each side, centered on a point you choose within range. A creature takes 4d4 slashing damage when it enters the spell's area for the first time on a turn or starts its turn there.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 3rd level or higher, the damage increases by 4d4 for each slot level above 2nd.","src":"PHB 2014","m":"a sliver of glass"},
   {"i":"ll-create-ooze","n":"Create Ooze","r":"","l":2,"s":"","c":["warlock"],"t":"1 minute","tc":"minute","rg":"5 feet","rt":false,"cc":false,"cp":"V S M","du":"Instantaneous","d":"Под землёй смешиваешь кислоту и молотые кости зверя или гуманоида размером не меньше Medium. Появляется подконтрольный Oblex Spawn.","src":"LaserLlama"},
   {"i":"ll-crown-of-madness","n":"Crown of Madness","r":"Crown of Madness","l":2,"s":"enchantment","c":["warlock"],"t":"1 action","tc":"action","rg":"120 feet","rt":false,"cc":true,"cp":"V S","du":"up to 1 minute","d":"One humanoid of your choice that you can see within range must succeed on a Wisdom saving throw or become charmed by you for the duration. While the target is charmed in this way, a twisted crown of jagged iron appears on its head, and a madness glows in its eyes.\nThe charmed target must use its action before moving on each of its turns to make a melee attack against a creature other than itself that you mentally choose. The target can act normally on its turn if you choose no creature or if none are within its reach.\nOn your subsequent turns, you must use your action to maintain control over the target, or the spell ends. Also, the target can make a Wisdom saving throw at the end of each of its turns. On a success, the spell ends.","h":"","src":"PHB 2014"},
@@ -3183,14 +3228,14 @@ const COLLECTIVE_SPELLS = [
   {"i":"ll-mind-spike","n":"Mind Spike","r":"Пронзание разума","l":2,"s":"divination","c":["warlock"],"t":"1 action","tc":"action","rg":"60 feet","rt":false,"cc":true,"cp":"S","du":"up to 1 hour","d":"You reach into the mind of one creature you can see within range. The target must make a Wisdom saving throw, taking 3d8 psychic damage on a failed save, or half as much damage on a successful one. On a failed save, you also always know the target's location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can't become hidden from you, and if it's invisible, it gains no benefit from that condition against you.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 3rd level or higher, the damage increases by 3d8 for each slot level above 2nd.","src":"XGE 2014"},
   {"i":"ll-mirror-image","n":"Mirror Image","r":"Зеркальные образы","l":2,"s":"illusion","c":["warlock"],"t":"1 action","tc":"action","rg":"self","rt":false,"cc":false,"cp":"V S","du":"1 minute","d":"Three illusory duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so it's impossible to track which image is real. You can use your action to dismiss the illusory duplicates.\nEach time a creature targets you with an attack during the spell's duration, roll a d20 to determine whether the attack instead targets one of your duplicates.\nIf you have three duplicates, you must roll a 6 or higher to change the attack's target to a duplicate. With two duplicates, you must roll an 8 or higher. With one duplicate, you must roll an 11 or higher.\nA duplicate's AC equals 10 + your Dexterity modifier. If an attack hits a duplicate, the duplicate is destroyed. A duplicate can be destroyed only by an attack that hits it. It ignores all other damage and effects. The spell ends when all three duplicates are destroyed.\nA creature is unaffected by this spell if it can't see, if it relies on senses other than sight, such as blindsight, or if it can perceive illusions as false, as with truesight.","h":"","src":"PHB 2014"},
   {"i":"ll-misty-step","n":"Misty Step","r":"Туманный шаг","l":2,"s":"conjuration","c":["warlock"],"t":"1 bonus action","tc":"bonus","rg":"self","rt":false,"cc":false,"cp":"V","du":"Instantaneous","d":"Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space that you can see.","h":"","src":"PHB 2014"},
-  {"i":"ll-mystic-spear","n":"Mystic Spear","r":"","l":2,"s":"","c":["warlock"],"t":"Действие","tc":"action","rg":"120 feet","rt":false,"cc":false,"cp":"V","du":"Instantaneous","d":"Спасбросок Интеллекта. При провале 4к6 психического урона и недееспособность до начала твоего следующего хода, при успехе половина урона. Можно назвать цель по имени вместо того, чтобы её видеть.","src":"LaserLlama"},
+  {"i":"ll-mystic-spear","n":"Mystic Spear","r":"Мистическое копьё · LL","l":2,"s":"enchantment","c":["warlock"],"t":"Действие","tc":"action","rg":"120 feet","rt":false,"cc":false,"cp":"V","du":"Instantaneous","d":"Выбери видимое существо в пределах дистанции. Если произнесёшь его имя при сотворении, видеть цель необязательно. При провале спасброска Интеллекта цель получает 4к6 психического урона и недееспособна до начала твоего следующего хода. При успехе получает половину урона и сохраняет дееспособность.","src":"LaserLlama","h":"За каждый круг выше II добавь 1к6 урона. На III круге урон составляет 5к6."},
   {"i":"ll-phantasmal-force","n":"Phantasmal Force","r":"Фантасмагория","l":2,"s":"illusion","c":["warlock"],"t":"1 action","tc":"action","rg":"60 feet","rt":false,"cc":true,"cp":"V S M","du":"up to 1 minute","d":"You craft an illusion that takes root in the mind of a creature that you can see within range. The target must make an Intelligence saving throw. On a failed save, you create a phantasmal object, creature, or other visible phenomenon of your choice that is no larger than a 10-foot cube and that is perceivable only to the target for the duration. This spell has no effect on undead or constructs.\nThe phantasm includes sound, temperature, and other stimuli, also evident only to the creature.\nThe target can use its action to examine the phantasm with an Intelligence (Investigation) check against your spell save DC. If the check succeeds, the target realizes that the phantasm is an illusion, and the spell ends.\nWhile a target is affected by the spell, the target treats the phantasm as if it were real. The target rationalizes any illogical outcomes from interacting with the phantasm. For example, a target attempting to walk across a phantasmal bridge that spans a chasm falls once it steps onto the bridge. If the target survives the fall, it still believes that the bridge exists and comes up with some other explanation for its fall—it was pushed, it slipped, or a strong wind might have knocked it off.\nAn affected target is so convinced of the phantasm's reality that it can even take damage from the illusion. A phantasm created to appear as a creature can attack the target. Similarly, a phantasm created to appear as fire, a pool of acid, or lava can burn the target. Each round on your turn, the phantasm can deal 1d6 psychic damage to the target if it is in the phantasm's area or within 5 feet of the phantasm, provided that the illusion is of a creature or hazard that could logically deal damage, such as by attacking. The target perceives the damage as a type appropriate to the illusion.","h":"","src":"PHB 2014","m":"a bit of fleece"},
   {"i":"ll-ray-of-enfeeblement","n":"Ray of Enfeeblement","r":"Луч слабости","l":2,"s":"necromancy","c":["warlock"],"t":"1 action","tc":"action","rg":"60 feet","rt":false,"cc":true,"cp":"V S","du":"up to 1 minute","d":"A black beam of enervating energy springs from your finger toward a creature within range. Make a ranged spell attack against the target. On a hit, the target deals only half damage with weapon attacks that use Strength until the spell ends.\nAt the end of each of the target's turns, it can make a Constitution saving throw against the spell. On a success, the spell ends.","h":"","src":"PHB 2014"},
   {"i":"ll-shadow-blade","n":"Shadow Blade","r":"","l":2,"s":"","c":["warlock"],"t":"1 bonus action","tc":"bonus","rg":"self","rt":false,"cc":true,"cp":"V S","du":"up to 1 minute","d":"You weave together threads of shadow to create a sword of solidified gloom in your hand. This magic sword lasts until the spell ends. It counts as a simple melee weapon with which you are proficient. It deals 2d8 psychic damage on a hit and has the finesse, light, and thrown properties (range 20/60). In addition, when you use the sword to attack a target that is in dim light or darkness, you make the attack roll with advantage.\nIf you drop the weapon or throw it, it dissipates at the end of the turn. Thereafter, while the spell persists, you can use a bonus action to cause the sword to reappear in your hand.","h":"At Higher Levels\nWhen you cast this spell using a 3rd- or 4th-level spell slot, the damage increases to 3d8. When you cast it using a 5th- or 6th-level spell slot, the damage increases to 4d8. When you cast it using a spell slot of 7th level or higher, the damage increases to 5d8.","src":"XGE 2014"},
   {"i":"ll-shatter","n":"Shatter","r":"Дребезги","l":2,"s":"evocation","c":["warlock"],"t":"1 action","tc":"action","rg":"60 feet","rt":false,"cc":false,"cp":"V S M","du":"Instantaneous","d":"A sudden loud ringing noise, painfully intense, erupts from a point of your choice within range. Each creature in a 10-foot-radius sphere centered on that point must make a Constitution saving throw. A creature takes 3d8 thunder damage on a failed save, or half as much damage on a successful one. A creature made of inorganic material such as stone, crystal, or metal has disadvantage on this saving throw.\nA nonmagical object that isn't being worn or carried also takes the damage if it's in the spell's area.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 3rd level or higher, the damage increases by 3d8 for each slot level above 2nd.","src":"PHB 2014","m":"a chip of mica"},
   {"i":"ll-spider-climb","n":"Spider Climb","r":"Паучье лазание","l":2,"s":"transmutation","c":["warlock"],"t":"1 action","tc":"action","rg":"touch","rt":false,"cc":true,"cp":"V S M","du":"up to 1 hour","d":"Until the spell ends, one willing creature you touch gains the ability to move up, down, and across vertical surfaces and upside down along ceilings, while leaving its hands free. The target also gains a climbing speed equal to its walking speed.","h":"","src":"PHB 2014","m":"a drop of bitumen and a spider"},
   {"i":"ll-suggestion","n":"Suggestion","r":"Внушение","l":2,"s":"enchantment","c":["warlock"],"t":"1 action","tc":"action","rg":"30 feet","rt":false,"cc":true,"cp":"V M","du":"up to 8 hours","d":"You suggest a course of activity (limited to a sentence or two) and magically influence a creature you can see within range that can hear and understand you. Creatures that can't be charmed are immune to this effect. The suggestion must be worded in such a manner as to make the course of action sound reasonable. Asking the creature to stab itself, throw itself onto a spear, immolate itself, or do some other obviously harmful act ends the spell.\nThe target must make a Wisdom saving throw. On a failed save, it pursues the course of action you described to the best of its ability. The suggested course of action can continue for the entire duration. If the suggested activity can be completed in a shorter time, the spell ends when the subject finishes what it was asked to do.\nYou can also specify conditions that will trigger a special activity during the duration. For example, you might suggest that a knight give her warhorse to the first beggar she meets. If the condition isn't met before the spell expires, the activity isn't performed.\nIf you or any of your companions damage the target, the spell ends.","h":"","src":"PHB 2014","m":"a snake's tongue and either a bit of honeycomb or a drop of sweet oil"},
-  {"i":"ll-tasha-s-mind-whip","n":"Tasha's Mind Whip","r":"","l":2,"s":"","c":["warlock"],"t":"1 action","tc":"action","rg":"90 feet","rt":false,"cc":false,"cp":"V","du":"1 round","d":"You psychically lash out at one creature you can see within range. The target must make an Intelligence saving throw. On a failed save, the target takes 3d6 psychic damage, and it can't take a reaction until the end of its next turn. Moreover, on its next turn, it must choose whether it gets a move, an action, or a bonus action; it gets only one of the three. On a successful save, the target takes half as much damage and suffers none of the spell's other effects.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 3rd level or higher, you can target one additional creature for each slot level above 2nd. The creatures must be within 30 feet of each other when you target them.","src":"TCE 2014"},
+  {"i":"ll-tasha-s-mind-whip","n":"Tasha's Mind Whip","r":"Ментальная плеть Таши","l":2,"s":"enchantment","c":["warlock"],"t":"1 action","tc":"action","rg":"90 feet","rt":false,"cc":false,"cp":"V","du":"1 round","d":"You psychically lash out at one creature you can see within range. The target must make an Intelligence saving throw. On a failed save, the target takes 3d6 psychic damage, and it can't take a reaction until the end of its next turn. Moreover, on its next turn, it must choose whether it gets a move, an action, or a bonus action; it gets only one of the three. On a successful save, the target takes half as much damage and suffers none of the spell's other effects.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 3rd level or higher, you can target one additional creature for each slot level above 2nd. The creatures must be within 30 feet of each other when you target them.","src":"TCE 2014"},
   {"i":"ll-bestow-curse","n":"Bestow Curse","r":"Наложение проклятия","l":3,"s":"necromancy","c":["warlock"],"t":"1 action","tc":"action","rg":"touch","rt":false,"cc":true,"cp":"V S","du":"up to 1 minute","d":"You touch a creature, and that creature must succeed on a Wisdom saving throw or become cursed for the duration of the spell. When you cast this spell, choose the nature of the curse from the following options:\nChoose one ability score. While cursed, the target has disadvantage on ability checks and saving throws made with that ability score.\nWhile cursed, the target has disadvantage on attack rolls against you.\nWhile cursed, the target must make a Wisdom saving throw at the start of each of its turns. If it fails, it wastes its action that turn doing nothing.\nWhile the target is cursed, your attacks and spells deal an extra 1d8 necrotic damage to the target.\nA remove curse spell ends this effect. At the DM's option, you may choose an alternative curse effect, but it should be no more powerful than those described above. The DM has final say on such a curse's effect.","h":"At Higher Levels\nIf you cast this spell using a spell slot of 4th level or higher, the duration is concentration, up to 10 minutes. If you use a spell slot of 5th level or higher, the duration is 8 hours. If you use a spell slot of 7th level or higher, the duration is 24 hours. If you use a 9th level spell slot, the spell lasts until it is dispelled. Using a spell slot of 5th level or higher grants a duration that doesn't require concentration.","src":"PHB 2014"},
   {"i":"ll-conjure-elemental","n":"Conjure Elemental","r":"Призыв элементаля","l":3,"s":"conjuration","c":["warlock"],"t":"См. описание","tc":"","rg":"См. описание","rt":false,"cc":false,"cp":"См. описание","du":"См. описание","d":"Призывает элементаля.","src":"LaserLlama"},
   {"i":"ll-conjure-fey","n":"Conjure Fey","r":"Призыв феи","l":3,"s":"conjuration","c":["warlock"],"t":"См. описание","tc":"","rg":"См. описание","rt":false,"cc":false,"cp":"См. описание","du":"См. описание","d":"Призывает фею.","src":"LaserLlama"},
@@ -3203,16 +3248,16 @@ const COLLECTIVE_SPELLS = [
   {"i":"ll-fly","n":"Fly","r":"Полёт","l":3,"s":"transmutation","c":["warlock"],"t":"1 action","tc":"action","rg":"touch","rt":false,"cc":true,"cp":"V S M","du":"up to 10 minutes","d":"You touch a willing creature. The target gains a flying speed of 60 feet for the duration. When the spell ends, the target falls if it is still aloft, unless it can stop the fall.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, you can target one additional creature for each slot level above 3rd.","src":"PHB 2014","m":"a wing feather from any bird"},
   {"i":"ll-gaseous-form","n":"Gaseous Form","r":"Газообразная форма","l":3,"s":"transmutation","c":["warlock"],"t":"1 action","tc":"action","rg":"touch","rt":false,"cc":true,"cp":"V S M","du":"up to 1 hour","d":"You transform a willing creature you touch, along with everything it's wearing and carrying, into a misty cloud for the duration. The spell ends if the creature drops to 0 hit points. An incorporeal creature isn't affected.\nWhile in this form, the target's only method of movement is a flying speed of 10 feet. The target can enter and occupy the space of another creature. The target has resistance to nonmagical damage, and it has advantage on Strength, Dexterity, and Constitution saving throws. The target can pass through small holes, narrow openings, and even mere cracks, though it treats liquids as though they were solid surfaces. The target can't fall and remains hovering in the air even when stunned or otherwise incapacitated.\nWhile in the form of a misty cloud, the target can't talk or manipulate objects, and any objects it was carrying or holding can't be dropped, used, or otherwise interacted with. The target can't attack or cast spells.","h":"","src":"PHB 2014","m":"a bit of gauze and a wisp of smoke"},
   {"i":"ll-hunger-of-hadar","n":"Hunger of Hadar","r":"Hunger of Hadar","l":3,"s":"conjuration","c":["warlock"],"t":"Действие","tc":"action","rg":"120 feet","rt":false,"cc":true,"cp":"См. описание","du":"up to 1 minute","d":"Создаёт сферу радиусом 20 футов. Внутри существа ослеплены, местность труднопроходимая. Холод в начале хода, кислота в конце при провале спасброска Ловкости.","src":"LaserLlama"},
-  {"i":"ll-hypnotic-pattern","n":"Hypnotic Pattern","r":"Гипнотический узор","l":3,"s":"illusion","c":["warlock"],"t":"Действие","tc":"action","rg":"60 feet","rt":false,"cc":true,"cp":"См. описание","du":"up to 1 minute","d":"Узор в кубе 30 футов. При провале спасброска Мудрости цель очарована, недееспособна и имеет скорость 0. Повторный спасбросок в конце хода.","src":"LaserLlama"},
-  {"i":"ll-intellect-fortress","n":"Intellect Fortress","r":"","l":3,"s":"","c":["warlock"],"t":"1 action","tc":"action","rg":"30 feet","rt":false,"cc":true,"cp":"V","du":"up to 1 hour","d":"For the duration, you or one willing creature you can see within range has resistance to psychic damage, as well as advantage on Intelligence, Wisdom, and Charisma saving throws.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, you can target one additional creature for each slot level above 3rd. The creatures must be within 30 feet of each other when you target them.","src":"TCE 2014"},
+  {"i":"ll-hypnotic-pattern","n":"Hypnotic Pattern","r":"Гипнотический узор · LL","l":3,"s":"illusion","c":["warlock"],"t":"Действие","tc":"action","rg":"60 feet","rt":false,"cc":true,"cp":"См. описание","du":"up to 1 minute","d":"Узор в кубе 30 футов. При провале спасброска Мудрости цель очарована, недееспособна и имеет скорость 0. Повторный спасбросок в конце хода.","src":"LaserLlama"},
+  {"i":"ll-intellect-fortress","n":"Intellect Fortress","r":"Крепость интеллекта","l":3,"s":"abjuration","c":["warlock"],"t":"1 action","tc":"action","rg":"30 feet","rt":false,"cc":true,"cp":"V","du":"up to 1 hour","d":"For the duration, you or one willing creature you can see within range has resistance to psychic damage, as well as advantage on Intelligence, Wisdom, and Charisma saving throws.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, you can target one additional creature for each slot level above 3rd. The creatures must be within 30 feet of each other when you target them.","src":"TCE 2014"},
   {"i":"ll-life-transference","n":"Life Transference","r":"","l":3,"s":"","c":["warlock"],"t":"1 action","tc":"action","rg":"30 feet","rt":false,"cc":false,"cp":"V S","du":"Instantaneous","d":"You sacrifice some of your health to mend another creature's injuries. You take 4d8 necrotic damage, which can't be reduced in any way, and one creature of your choice that you can see within range regains a number of hit points equal to twice the necrotic damage you take.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, the damage increases by 4d8 for each slot level above 3rd.","src":"XGE 2014"},
   {"i":"ll-magic-circle","n":"Magic Circle","r":"Магический круг","l":3,"s":"abjuration","c":["warlock"],"t":"1 minute","tc":"minute","rg":"10 feet","rt":false,"cc":false,"cp":"V S M","du":"1 hour","d":"You create a 10-foot-radius, 20-foot-tall cylinder of magical energy centered on a point on the ground that you can see within range. Glowing runes appear wherever the cylinder intersects with the floor or other surface.\nChoose one or more of the following types of creatures: celestials, elementals, fey, fiends, or undead. The circle affects a creature of the chosen type in the following ways:\nThe creature can't willingly enter the cylinder by nonmagical means. If the creature tries to use teleportation or interplanar travel to do so, it must first succeed on a Charisma saving throw.\nThe creature has disadvantage on attack rolls against targets within the cylinder.\nTargets within the cylinder can't be charmed, frightened, or possessed by the creature.\nWhen you cast this spell, you can elect to cause its magic to operate in the reverse direction, preventing a creature of the specified type from leaving the cylinder and protecting targets outside it.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, the duration increases by 1 hour for each slot level above 3rd.","src":"PHB 2014","m":"holy water or powdered silver and iron worth at least 100 gp, which the spell consumes"},
   {"i":"ll-major-image","n":"Major Image","r":"Образ","l":3,"s":"illusion","c":["warlock"],"t":"1 action","tc":"action","rg":"120 feet","rt":false,"cc":true,"cp":"V S M","du":"up to 10 minutes","d":"You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 20-foot cube. The image appears at a spot that you can see within range and lasts for the duration. It seems completely real, including sounds, smells, and temperature appropriate to the thing depicted. You can't create sufficient heat or cold to cause damage, a sound loud enough to deal thunder damage or deafen a creature, or a smell that might sicken a creature (like a troglodyte stench).\nAs long as you are within range of the illusion, you can use your action to cause the image to move to any other spot within range. As the image changes location, you can alter its appearance so that its movements appear natural for the image. For example, if you create an image of a creature and move it, you can alter the image so that it appears to be walking. Similarly, you can cause the illusion to make different sounds at different times, even making it carry on a conversation, for example.\nPhysical interaction with the image reveals it to be an illusion, because things can pass through it. A creature that uses its action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image, and its other sensory qualities become faint to the creature.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 6th level or higher, the spell lasts until dispelled, without requiring your concentration.","src":"PHB 2014","m":"a bit of fleece"},
   {"i":"ll-remove-curse","n":"Remove Curse","r":"Снятие проклятия","l":3,"s":"abjuration","c":["warlock"],"t":"1 action","tc":"action","rg":"touch","rt":false,"cc":false,"cp":"V S","du":"Instantaneous","d":"At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner's attunement to the object so it can be removed or discarded.","h":"","src":"PHB 2014"},
   {"i":"ll-slow","n":"Slow","r":"Замедление","l":3,"s":"transmutation","c":["warlock"],"t":"1 action","tc":"action","rg":"120 feet","rt":false,"cc":true,"cp":"V S M","du":"up to 1 minute","d":"You alter time around up to six creatures of your choice in a 40-foot cube within range. Each target must succeed on a Wisdom saving throw or be affected by this spell for the duration.\nAn affected target's speed is halved, it takes a −2 penalty to AC and Dexterity saving throws, and it can't use reactions. On its turn, it can use either an action or a bonus action, not both. Regardless of the creature's abilities or magic items, it can't make more than one melee or ranged attack during its turn.\nIf the creature attempts to cast a spell with a casting time of 1 action, roll a d20. On an 11 or higher, the spell doesn't take effect until the creature's next turn, and the creature must use its action on that turn to complete the spell. If it can't, the spell is wasted.\nA creature affected by this spell makes another Wisdom saving throw at the end of each of its turns. On a successful save, the effect ends for it.","h":"","src":"PHB 2014","m":"a drop of molasses"},
-  {"i":"ll-spectral-passage","n":"Spectral Passage","r":"","l":3,"s":"","c":["warlock"],"t":"Действие","tc":"action","rg":"Touch","rt":false,"cc":true,"cp":"См. описание","du":"up to 1 minute","d":"Согласная цель может проходить сквозь объекты и существ как по труднопроходимой местности. Требует концентрации до 1 минуты.","src":"LaserLlama"},
+  {"i":"ll-spectral-passage","n":"Spectral Passage","r":"Призрачный переход · LL","l":3,"s":"transmutation","c":["warlock"],"t":"Действие","tc":"action","rg":"Touch","rt":false,"cc":true,"cp":"V S M","du":"up to 1 minute","d":"Коснись согласного существа. Оно может проходить сквозь предметы и других существ, считая их труднопроходимой местностью. Если оно закончит перемещение внутри существа или предмета, его вытолкнет в ближайшее свободное пространство с уроном силовым полем 1к10 за каждые 5 футов вытеснения.","src":"LaserLlama","m":"предмет, сквозь который прошёл дух","h":"За каждый круг выше III можно выбрать ещё одну цель."},
   {"i":"ll-spirit-shroud","n":"Spirit Shroud","r":"","l":3,"s":"","c":["warlock"],"t":"1 bonus action","tc":"bonus","rg":"self","rt":false,"cc":true,"cp":"V S","du":"up to 1 minute","d":"You call forth spirits of the dead, which flit around you for the spell's duration. The spirits are intangible and invulnerable.\nUntil the spell ends, any attack you make deals 1d8 extra damage when you hit a creature within 10 feet of you. This damage is radiant, necrotic, or cold (your choice when you cast the spell). Any creature that takes this damage can't regain hit points until the start of your next turn.\nIn addition, any creature of your choice that you can see that starts its turn within 10 feet of you has its speed reduced by 10 feet until the start of your next turn.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, the damage increases by 1d8 for every two slot levels above 3rd.","src":"TCE 2014"},
-  {"i":"ll-thunder-step","n":"Thunder Step","r":"","l":3,"s":"","c":["warlock"],"t":"1 action","tc":"action","rg":"90 feet","rt":false,"cc":false,"cp":"V","du":"Instantaneous","d":"You teleport yourself to an unoccupied space you can see within range. Immediately after you disappear, a thunderous boom sounds, and each creature within 10 feet of the space you left must make a Constitution saving throw, taking 3d10 thunder damage on a failed save, or half as much damage on a successful one. The thunder can be heard from up to 300 feet away.\nYou can bring along objects as long as their weight doesn't exceed what you can carry. You can also teleport one willing creature of your size or smaller who is carrying gear up to its carrying capacity. The creature must be within 5 feet of you when you cast this spell, and there must be an unoccupied space within 5 feet of your destination space for the creature to appear in; otherwise, the creature is left behind.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, the damage increases by 3d10 for each slot level above 3rd.","src":"XGE 2014"},
+  {"i":"ll-thunder-step","n":"Thunder Step","r":"Громовой шаг","l":3,"s":"conjuration","c":["warlock"],"t":"1 action","tc":"action","rg":"90 feet","rt":false,"cc":false,"cp":"V","du":"Instantaneous","d":"You teleport yourself to an unoccupied space you can see within range. Immediately after you disappear, a thunderous boom sounds, and each creature within 10 feet of the space you left must make a Constitution saving throw, taking 3d10 thunder damage on a failed save, or half as much damage on a successful one. The thunder can be heard from up to 300 feet away.\nYou can bring along objects as long as their weight doesn't exceed what you can carry. You can also teleport one willing creature of your size or smaller who is carrying gear up to its carrying capacity. The creature must be within 5 feet of you when you cast this spell, and there must be an unoccupied space within 5 feet of your destination space for the creature to appear in; otherwise, the creature is left behind.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, the damage increases by 3d10 for each slot level above 3rd.","src":"XGE 2014"},
   {"i":"ll-tongues","n":"Tongues","r":"Языки","l":3,"s":"divination","c":["warlock"],"t":"1 action","tc":"action","rg":"touch","rt":false,"cc":false,"cp":"V M","du":"1 hour","d":"This spell grants the creature you touch the ability to understand any spoken language it hears. Moreover, when the target speaks, any creature that knows at least one language and can hear the target understands what it says.","h":"","src":"PHB 2014","m":"a small clay model of a ziggurat"},
   {"i":"ll-vampiric-touch","n":"Vampiric Touch","r":"Прикосновение вампира","l":3,"s":"necromancy","c":["warlock"],"t":"1 action","tc":"action","rg":"self","rt":false,"cc":true,"cp":"V S","du":"up to 1 minute","d":"The touch of your shadow-wreathed hand can siphon life force from others to heal your wounds. Make a melee spell attack against a creature within your reach. On a hit, the target takes 3d6 necrotic damage, and you regain hit points equal to half the amount of necrotic damage dealt. Until the spell ends, you can make the attack again on each of your turns as an action.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, the damage increases by 3d6 for each slot level above 3rd.","src":"PHB 2014"}
 ];
@@ -3333,7 +3378,10 @@ function normalizeCollective(c, raw = c) {
     bindRound: clamp(Math.round(num(saved?.bindRound)), 0, 9999),
     knowledgeRitual: !!saved?.knowledgeRitual,
     zumaReligionCleared: !!saved?.zumaReligionCleared,
+    zumaBook: !!saved?.zumaBook,
+    bonusTime: saved?.bonusTime === true,
   };
+  if (isZumaPact(c) && saved?.bonusTime == null && !c.collective.invocations.includes("Time Dilation")) c.collective.bonusTime = true;
   if (removeLegacyAdept || c.collective.featInvocation) setCollectiveFeat(c, c.collective.featInvocation);
   if (raw?.zumaRulesUpdated === true) {
     if (!c.collective.zumaReligionCleared && (["zuma-notion", "zuma-warlock"].includes(c.id) || /^Зума(?: \(колдун\))?$/i.test(c.name.trim()))) {
@@ -3347,6 +3395,14 @@ function normalizeCollective(c, raw = c) {
     }
   }
 }
+const ZUMA_PATRON = ["ll-witch-bolt", "ll-charm-person", "ll-hold-person", "ll-tasha-s-mind-whip", "ll-fly", "ll-spectral-passage"];
+const ZUMA_WARLOCK = ["ll-invisibility", "ll-mystic-spear", "ll-hypnotic-pattern-phb", "ll-intellect-fortress", "ll-thunder-step",
+  "ll-otherworldly-grasp", "ll-mind-sliver", "ll-minor-illusion"];
+const EXTRA_RITUAL = "kr-speak-with-dead";
+const ZUMA_RITUALS = ["kr-conjure-familiar", "kr-illusory-script", "kr-leomund-s-tiny-hut", "kr-tenser-s-floating-disk", EXTRA_RITUAL];
+const isZumaPact = (c) => !!c.collective && (c.id === "zuma-warlock" || (c.zumaRulesUpdated && bloodHunterLevel(c) > 0));
+const bonusRitual = (c, id) => id === EXTRA_RITUAL && isZumaPact(c);
+const riteCountFor = (c) => c.spellcasting.spells.filter(({ i }) => i.startsWith("kr-") && !bonusRitual(c, i)).length;
 function migrateSpellChoices(c, raw) {
   const known = c.spellcasting.spells;
   const migrate = (id) => { if (!known.some((s) => s.i === id)) known.push({ i: id, p: true }); };
@@ -3357,6 +3413,21 @@ function migrateSpellChoices(c, raw) {
     for (const id of raw.spellcasting.riteRituals.slice(0, 4)) {
       if (KNOWLEDGE_RITUALS.some((s) => s.i === "kr-" + id)) migrate("kr-" + id);
     }
+  }
+  // Seed the imported warlock once. Subsequent deletions and edits belong to the player.
+  if (!isZumaPact(c) || c.collective.zumaBook) return;
+  c.collective.zumaBook = true;
+  const aliases = {
+    "ll-hypnotic-pattern-phb": ["hypnotic-pattern", "ll-hypnotic-pattern"],
+    "kr-conjure-familiar": ["find-familiar", "kr-find-familiar"],
+    "kr-leomund-s-tiny-hut": ["tiny-hut"], "kr-tenser-s-floating-disk": ["floating-disk"],
+    "kr-illusory-script": ["illusory-script", "ll-illusory-script"], "kr-speak-with-dead": ["speak-with-dead"]
+  };
+  for (const id of [...ZUMA_PATRON, ...ZUMA_WARLOCK, ...ZUMA_RITUALS]) {
+    const variants = aliases[id] || [id.slice(3)];
+    const prior = known.find((entry) => variants.includes(entry.i));
+    if (prior && !known.some((entry) => entry.i === id)) prior.i = id;
+    migrate(id);
   }
 }
 function availableInvocations(c) {
@@ -3382,7 +3453,8 @@ function spendPactSlot(c) {
 }
 const collectiveSkill = (c, key) => c.collective?.knowledge === "skill:" + key ? 1 : 0;
 const collectiveLanguage = (c) => c.collective?.knowledge.startsWith("language:") ? c.collective.knowledge.slice(9) : "";
-const collectiveInvocation = (c, name) => !!c.collective && (c.collective.invocations.includes(name) || c.collective.featInvocation === name);
+const collectiveInvocation = (c, name) => !!c.collective && (c.collective.invocations.includes(name)
+  || c.collective.featInvocation === name || (name === "Time Dilation" && isZumaPact(c) && c.collective.bonusTime));
 function setCollectiveFeat(c, invocation) {
   c.collective.featInvocation = invocation;
   const i = c.feats.findIndex((f) => f.ref === "alternate-eldritch-adept" || f.name.toLowerCase() === "alternate eldritch adept");
@@ -3427,6 +3499,13 @@ async function loadCatalog(filename) {
 let SPELLS = null, spellsErr = false, spellsLoading = null;
 const spellById = {};
 for (const spell of [...COLLECTIVE_SPELLS, ...KNOWLEDGE_RITUALS]) spellById[spell.i] = spell;
+spellById["td-haste"] = {
+  i: "td-haste", n: "Haste", r: "Ускорение", l: 3, s: "transmutation", c: ["warlock"],
+  t: "1 action", tc: "action", rg: "30 feet", rt: false, cc: true, cp: "V S M", m: "стружка корня солодки",
+  du: "up to 1 minute", src: "PHB 2014",
+  d: "Выбери видимое согласное существо. Его скорость удваивается, КД повышается на 2, а спасброски Ловкости совершаются с преимуществом. Каждый ход оно получает дополнительное действие для одной атаки оружием, Рывка, Отхода, Засады или Использования предмета.\nПосле окончания заклинания цель не может двигаться и совершать действия до конца своего следующего хода."
+};
+
 function loadSpells() {
   if (SPELLS || spellsLoading) return spellsLoading;
   spellsLoading = loadCatalog("spells.json").then((list) => {
@@ -3487,6 +3566,59 @@ function spellDetails(s) {
   </div>`;
 }
 
+// LaserLlama Compendium of Beasts v3.1.0, CR 0. Saves match ability modifiers.
+const FAMILIAR_FORMS = [
+  {
+    name: "Лиса", en: "Fox", size: "Tiny", ac: 13, hp: 2, speed: "30 фт. · копание 5 фт.", stats: [2,16,11,3,12,6],
+    senses: "Тёмное зрение 30 фт.", skills: "Внимательность +3 · Скрытность +5",
+    traits: [["Острый слух", "Преимущество на проверки, связанные со слухом."], ["Проворство · бонусное действие", "Отход или Засада. Можно использовать в тот же ход, что и Помощь."]]
+  },
+  {
+    name: "Сова", en: "Owl", size: "Tiny", ac: 11, hp: 1, speed: "5 фт. · полёт 60 фт.", stats: [3,13,8,2,12,7],
+    senses: "Тёмное зрение 120 фт.", skills: "Внимательность +5 · Скрытность +3",
+    traits: [["Чувства охотника", "Удвоенный бонус мастерства уже включён во Внимательность."], ["Ночной охотник", "При тусклом свете и в темноте сова получает преимущество на Скрытность и может вылететь из досягаемости противника без провоцированной атаки."]]
+  },
+  {
+    name: "Енот", en: "Raccoon", size: "Tiny", ac: 12, hp: 2, speed: "25 фт. · лазание 25 фт.", stats: [4,15,10,4,11,6],
+    skills: "Ловкость рук +6 · Скрытность +4", senses: "Тёмное зрение 60 фт.",
+    traits: [["Ловкие лапы", "Удвоенное мастерство учтено в Ловкости рук. Обращается с предметами и инструментами как обыватель, кроме оружия, щитов и сложных ремесленных инструментов."], ["Острое обоняние", "Преимущество на проверки по запаху."]]
+  },
+  {
+    name: "Летучая мышь", en: "Bat", size: "Diminutive", ac: 12, hp: 1, speed: "5 фт. · полёт 30 фт.", stats: [2,15,8,2,12,4],
+    senses: "Слепое зрение 60 фт.",
+    traits: [["Эхолокация", "На проверках слуха результат к20 ниже 10 заменяется на 10. При глухоте пропадают и эта особенность, и слепое зрение."]]
+  },
+  {
+    name: "Ящерица", en: "Lizard", size: "Diminutive", ac: 10, hp: 1, speed: "20 фт. · лазание 20 фт.", stats: [2,11,10,1,8,3],
+    skills: "Скрытность +2",
+    traits: [["Маскировка и цепкие лапы", "Прячется на природе с преимуществом. Перемещается по отвесным стенам и потолку без проверки."], ["Хладнокровие", "После урона холодом в свой следующий ход не может совершать реакции и движется с половинной скоростью."], ["Сбросить хвост · реакция, 1 раз в день", "При захвате или получении урона можно сразу вырваться или обнулить этот урон."]]
+  },
+  {
+    name: "Крот", en: "Mole", size: "Diminutive", ac: 10, hp: 1, speed: "20 фт. · копание 10 фт.", stats: [3,11,9,2,10,4],
+    senses: "Тёмное зрение 10 фт. · чувство вибрации 20 фт.",
+    traits: [["Слабое зрение", "Видит лишь в пределах 10 футов. Дальше ориентируется по вибрации."], ["Острое обоняние", "Преимущество на проверки по запаху."], ["Землекоп", "В рыхлой земле при копании с половинной скоростью оставляет тоннель."]]
+  }
+];
+function familiarBlock() {
+  return `<section class="panel familiar-panel">
+    <div class="eyebrow"><i></i>Фамильяры · ПО 0</div>
+    <p class="hint">Фамильяр действует в твой ход. Атаковать нельзя. Действием можно помочь, реакцией — передать заклинание касанием в пределах 100 футов от тебя.</p>
+    ${FAMILIAR_FORMS.map((f) => `<details class="familiar srow">
+      <summary><b>${f.name}</b><span>КД ${f.ac} · ХП ${f.hp}</span><small>${f.speed}</small></summary>
+      <div class="sdet">
+        <div class="familiar-stats">${f.stats.map((v, i) => `<div><span class="lbl">${ABILITIES[i].s}</span><b>${v} <small>${sign(mod(v))}</small></b></div>`).join("")}</div>
+        <dl>
+          <div><dt>Форма · размер</dt><dd>${f.en} · ${f.size}</dd></div>
+          <div><dt>Пассивная внимательность</dt><dd>${10 + (f.en === "Fox" ? 3 : f.en === "Owl" ? 5 : mod(f.stats[4]))}</dd></div>
+          ${f.senses ? `<div><dt>Чувства</dt><dd>${f.senses}</dd></div>` : ""}
+          ${f.skills ? `<div><dt>Навыки</dt><dd>${f.skills}</dd></div>` : ""}
+        </dl>
+        <div class="stext">${f.traits.map(([title, body]) => `<p><b>${title}.</b> ${body}</p>`).join("")}</div>
+      </div>
+    </details>`).join("")}
+    <a class="muted-s" href="https://www.gmbinder.com/share/-OCTyV0iLRGFr9WfdtJy" target="_blank" rel="noopener noreferrer">LaserLlama · Compendium of Beasts ↗</a>
+  </section>`;
+}
 function spellsTab(c) {
   if (!SPELLS && !spellsErr) loadSpells();
   const ab = castAbility(c);
@@ -3523,6 +3655,7 @@ function spellsTab(c) {
       ${druid && SPELLS ? `<p class="hint">Заговоры на выбор: ${cantrips}/${druidCantrips(c.level, c.druid?.order)}. Подготовленные заклинания на выбор: ${prepared}/${DRUID_PREPARED[c.level - 1]}.</p>` : ""}
       ${list}
     </section>
+    ${isZumaPact(c) || known.some((k) => k.i === "kr-conjure-familiar") ? familiarBlock() : ""}
   </div>`;
 }
 function collectiveModal(c) {
@@ -3666,7 +3799,22 @@ function ritesBlock(c) {
     <p class="hint">Временные обряды помечены песочными часами, их можно убрать, когда эффект закончится. Тексты обрядов пересказаны по Blood Hunter с GM Binder.</p>
   </section>`;
 }
+function spellOrigin(c, k) {
+  if (k.timeKey) return "Time Dilation";
+  if (k.i.startsWith("kr-")) return bonusRitual(c, k.i) ? "Обряд Знания · бонус мастера" : "Обряд Знания";
+  if (k.granted) return "От умения друида";
+  if (c.collective && ZUMA_PATRON.includes(k.i)) return "The Collective";
+  return c.collective && k.i.startsWith("ll-") ? "Колдун" : "";
+}
+function spellColor(c, k) {
+  if (k.i.startsWith("kr-")) return "rite-spell";
+  const origin = spellOrigin(c, k);
+  return origin === "The Collective" ? "patron-spell" : origin === "Колдун" ? "warlock-spell" : "";
+}
 function mySpellRow(c, k, s) {
+  const origin = spellOrigin(c, k);
+  const timeOnly = k.timeKey && k.granted;
+  const timeReady = k.timeKey && !c.collective.timeUsed && c.collective.hourglass === "active";
   const open = spUi.open === s.i, casting = spUi.castFor === s.i;
   const bloodRitual = s.i.startsWith("kr-");
   const slots = c.spellcasting.slots;
@@ -3680,16 +3828,18 @@ function mySpellRow(c, k, s) {
     </div>` : "";
   return `<div class="srow ${open ? "open" : ""}">
     <div class="srow-main">
-      ${s.l > 0 && !k.granted && !bloodRitual && !c.collective ? `<button class="prep" data-action="spell-prep" data-i="${s.i}" aria-pressed="${!!k.p}" title="${prepTitle(k)}. Нажмите, чтобы изменить" aria-label="${prepTitle(k)}"><span class="pip ${prepPip(k)}"></span></button>` : `<span class="prep" title="${bloodRitual ? "Обряд Знания" : k.granted ? "Заклинание от умения друида" : "Известное заклинание"}"><span class="pip x2"></span></span>`}
-      <button class="sname" data-action="spell-toggle" data-i="${s.i}" aria-expanded="${open}"><b>${esc(s.n)}</b><span>${esc(s.r)}${bloodRitual ? " · Обряд Знания" : ""}</span></button>
+      ${s.l > 0 && !k.granted && !bloodRitual && !c.collective ? `<button class="prep" data-action="spell-prep" data-i="${s.i}" aria-pressed="${!!k.p}" title="${prepTitle(k)}. Нажмите, чтобы изменить" aria-label="${prepTitle(k)}"><span class="pip ${prepPip(k)}"></span></button>` : `<span class="prep" title="${origin || "Известное заклинание"}"><span class="pip x2"></span></span>`}
+      <button class="sname" data-action="spell-toggle" data-i="${s.i}" aria-expanded="${open}"><b>${esc(s.n)}</b><span>${esc(s.r)}${origin ? " · " + origin : ""}</span></button>
       <div class="sbadges">${spellBadges(s)}</div>
       <div class="sbtns">
-        ${bloodRitual ? `<button class="btn sm" data-action="knowledge-cast" data-i="${s.i}" ${hasKnowledgeRite(c) && s.l <= profBonus(c) && effMax(c) > 0 ? "" : "disabled"}>Ритуал за Vital Sacrifice</button>`
+        ${k.timeKey ? `<button class="btn sm" data-action="collective-use" data-k="${k.timeKey}" ${timeReady ? "" : "disabled"}>${c.collective.timeUsed ? "До долгого отдыха" : timeReady ? "Без ячейки" : "Нужны часы"}</button>` : ""}
+        ${timeOnly ? "" : bloodRitual ? `<button class="btn sm" data-action="knowledge-cast" data-i="${s.i}" ${hasKnowledgeRite(c) && s.l <= profBonus(c) && effMax(c) > 0 ? "" : "disabled"}>Ритуал за Vital Sacrifice</button>`
           : s.l > 0 ? `<button class="btn sm" data-action="spell-cast" data-i="${s.i}">Сотворить</button>` : ""}
         ${k.granted ? "" : `<button class="icon-btn sm" data-action="spell-remove" data-i="${s.i}" aria-label="Убрать из известных">${ico("x")}</button>`}
       </div>
     </div>
-    ${bloodRitual ? "" : castUi}
+    ${timeOnly || bloodRitual ? "" : castUi}
+    ${k.timeKey ? '<p class="hint">Time Dilation · одно общее применение Haste или Slow за долгий отдых. Требуются активные часы.</p>' : ""}
     ${open ? spellDetails(s) : ""}
   </div>`;
 }
@@ -3714,14 +3864,14 @@ function browserResults() {
   const known = effectiveKnownSpells(c);
   const have = new Map(known.map((x) => [x.i, x]));
   const all = filteredSpells(c), list = all.slice(0, sb.limit);
-  const riteCount = known.filter((s) => s.i.startsWith("kr-")).length;
-  return `${sb.mode === "knowledge" ? `<p class="hint">Выбрано ${riteCount}/4 · до ${profBonus(c)}-го круга</p>` : ""}<div class="sb-count">${all.length ? `Найдено: ${all.length}` : "Ничего не найдено. Ослабьте фильтры."}</div>
+  const riteCount = riteCountFor(c);
+  return `${sb.mode === "knowledge" ? `<p class="hint">Выбрано ${riteCount}/4${isZumaPact(c) ? " · Speak with Dead сверх лимита" : ""} · до ${profBonus(c)}-го круга</p>` : ""}<div class="sb-count">${all.length ? `Найдено: ${all.length}` : "Ничего не найдено. Ослабьте фильтры."}</div>
     ${list.map((s) => `<div class="srow ${sb.open === s.i ? "open" : ""}">
       <div class="srow-main">
         <span class="lvl-tag">${s.l === 0 ? "З" : s.l}</span>
         <button class="sname" data-action="sb-toggle" data-i="${s.i}" aria-expanded="${sb.open === s.i}"><b>${esc(s.n)}</b><span>${esc(s.r)}</span></button>
         <div class="sbadges">${spellBadges(s)}</div>
-        <div class="sbtns"><button class="btn sm ${have.has(s.i) ? "added" : ""}" data-action="sb-add" data-i="${s.i}" ${have.get(s.i)?.granted || (sb.mode === "knowledge" && riteCount >= 4 && !have.has(s.i)) ? "disabled" : ""}>${have.get(s.i)?.granted ? ico("check") + "От умения" : have.has(s.i) ? ico("check") + "Известно" : ico("plus") + "Добавить"}</button></div>
+        <div class="sbtns"><button class="btn sm ${have.has(s.i) ? "added" : ""}" data-action="sb-add" data-i="${s.i}" ${have.get(s.i)?.granted || (sb.mode === "knowledge" && riteCount >= 4 && !bonusRitual(c, s.i) && !have.has(s.i)) ? "disabled" : ""}>${have.get(s.i)?.granted ? ico("check") + "От умения" : have.has(s.i) ? ico("check") + "Известно" : ico("plus") + "Добавить"}</button></div>
       </div>
       ${sb.open === s.i ? spellDetails(s) : ""}
     </div>`).join("")}
@@ -3939,8 +4089,16 @@ function druidGrantedSpells(c) {
 }
 function effectiveKnownSpells(c) {
   const granted = new Set(druidGrantedSpells(c));
-  return [...c.spellcasting.spells.filter((s) => !granted.has(s.i)),
+  const known = [...c.spellcasting.spells.filter((s) => !granted.has(s.i)),
     ...Array.from(granted, (i) => ({ i, p: 2, granted: true }))];
+  if (collectiveInvocation(c, "Time Dilation")) {
+    for (const [id, base, key] of [["td-haste", "haste", "Haste"], ["ll-slow", "slow", "Slow"]]) {
+      const index = known.findIndex((s) => s.i === id || s.i === base);
+      if (index >= 0) known[index] = { ...known[index], timeKey: key };
+      else known.push({ i: id, p: 2, granted: true, timeKey: key });
+    }
+  }
+  return known;
 }
 function druidFeatureUses(f, c) {
   if (f.i === WILD_SHAPE_REF) return druidWildShape(c.level);
@@ -4651,18 +4809,22 @@ function invocationTier(c, filter) {
   if (!c.collective) return "";
   const { invocations, featInvocation } = c.collective;
   const learned = new Set(invocations.filter(Boolean));
-  const items = availableInvocations(c).filter((name) => filter === "mine" ? learned.has(name) : filter !== "avail" || !learned.has(name) || name === "Beguiling Influence");
+  const options = availableInvocations(c);
+  if (isZumaPact(c) && !options.includes("Time Dilation")) options.push("Time Dilation");
+  if (isZumaPact(c) && c.collective.bonusTime) learned.add("Time Dilation");
+  const items = options.filter((name) => filter === "mine" ? learned.has(name) : filter !== "avail" || !learned.has(name) || name === "Beguiling Influence");
   if (featInvocation && filter !== "avail" && !items.includes(featInvocation)) items.push(featInvocation);
   if (!items.length) return "";
   return `<div class="tier" data-t="invocation">
     <div class="tier-h"><span class="rune">✦</span><b>Специальные черты · инвокации</b><small>${invocations.filter(Boolean).length}/${invocations.length} классовых</small></div>
     <div class="nodes">${items.map((name) => `<button class="fnode ${collectiveInvocation(c, name) ? "on" : ""}" data-action="invocation-open" data-name="${esc(name)}">
-      <span class="fhex">${featHex("star")}</span><span class="fname">${esc(name)}</span>${name === featInvocation ? '<span class="fcnt">черта</span>' : ""}
+      <span class="fhex">${featHex("star")}</span><span class="fname">${esc(name)}</span>${isZumaPact(c) && name === "Time Dilation" && !invocations.includes(name) ? '<span class="fcnt">бонус</span>' : name === featInvocation ? '<span class="fcnt">черта</span>' : ""}
     </button>`).join("")}</div></div>`;
 }
 function invocationModal(c, name) {
   const pact = c.collective;
   const known = collectiveInvocation(c, name), slot = hasFreePactSlot(c);
+  const bonusTime = isZumaPact(c) && name === "Time Dilation" && !pact.invocations.includes(name);
   const free = pact.invocations.includes("");
   const available = availableInvocations(c);
   const hourglassHeld = pact.hourglass === "active";
@@ -4676,10 +4838,11 @@ function invocationModal(c, name) {
   };
   return `<div class="scrim" data-action="close-modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
     <div class="modal-h"><h2 id="mt">${esc(name)}</h2><button class="icon-btn" data-action="close-modal" aria-label="Закрыть">${ico("x")}</button></div>
-    <p class="hint">${pact.featInvocation === name ? "Получена через Alternate Eldritch Adept" : known ? "Известная классовая инвокация" : "Доступно для уровня колдуна и Pact Focus Зумы"}</p>
+    <p class="hint">${bonusTime ? "Дополнительная инвокация по разрешению мастера · не занимает место" : pact.featInvocation === name ? "Получена через Alternate Eldritch Adept" : known ? "Известная классовая инвокация" : "Доступно для уровня колдуна и Pact Focus Зумы"}</p>
     <div class="stext"><p>${esc(INVOCATION_RULES[name] || "")}</p></div>
     <div class="row-btns">${known ? controls[name] || "" : ""}</div>
-    ${(!known || name === "Beguiling Influence") && available.includes(name) ? free ? `<label class="field"><span class="lbl">Место инвокации</span><select id="invocation-slot" class="in">
+    ${bonusTime ? `<div class="row-end"><button class="btn" data-action="bonus-time">${known ? "Снять инвокацию" : "Добавить инвокацию"}</button></div>`
+      : (!known || name === "Beguiling Influence") && available.includes(name) ? free ? `<label class="field"><span class="lbl">Место инвокации</span><select id="invocation-slot" class="in">
       ${pact.invocations.map((old, i) => old ? "" : `<option value="${i}">Свободный выбор ${i + 1}</option>`).join("")}</select></label>
       <div class="row-end"><button class="btn" data-action="invocation-take">Взять на свободное место</button></div>`
       : '<p class="hint">Заменить известную инвокацию можно в окне отдыха или через Alter Pact в «Действиях».</p>' : ""}
@@ -4815,17 +4978,20 @@ function startEffect(c, e) {
   c.combat.effects.push({ name: e.name, start: c.combat.round, dur: num(e.dur) });
   return true;
 }
-// Spell duration in rounds (1 minute = 10 rounds); 0 for instantaneous or open-ended spells.
+// One round is six seconds. Keep short cast effects, skip durations over ten minutes.
 function spellRounds(s) {
   const m = /(\d+)\s*(round|minute|hour)/i.exec(s?.du || ""); if (!m) return 0;
   const n = num(m[1]) * (/round/i.test(m[2]) ? 1 : /minute/i.test(m[2]) ? 10 : 600);
-  return n <= 600 ? n : 0;
+  return n <= 100 ? n : 0;
 }
 const combatSpell = (id) => id === BLADE_WARD.i ? BLADE_WARD : spellById[id];
+function spellEffect(c, sp) {
+  const name = sp.i === BLADE_WARD.i ? c.features.find(isBladeWard)?.name || sp.r : sp.r ? `${sp.n} (${sp.r})` : sp.n;
+  return startEffect(c, { name, dur: spellRounds(sp) });
+}
 function timedSpells(c) {
   if (!SPELLS && !spellsErr) loadSpells();
-  const feat = new Set([...c.feats, ...c.features].map((e) => (e.name || "").split(" (")[0].trim().toLowerCase()));
-  return effectiveKnownSpells(c).filter((k) => !k.i.startsWith("kr-")).map((k) => combatSpell(k.i)).filter((s) => s && spellRounds(s) > 0 && (s.i === BLADE_WARD.i || !feat.has(s.n.toLowerCase())));
+  return effectiveKnownSpells(c).map((k) => combatSpell(k.i)).filter((s) => spellRounds(s) >= 10);
 }
 function combatBlock(c) {
   const cb = c.combat;
@@ -4836,7 +5002,8 @@ function combatBlock(c) {
   </section>`;
   const spells = timedSpells(c);
   const wardKnown = spells.some((s) => s.i === BLADE_WARD.i);
-  const timed = [...c.feats, ...c.features].filter((e) => num(e.dur) > 0 && !(wardKnown && isBladeWard(e)));
+  const timed = [...c.feats, ...c.features].filter((e) => num(e.dur) > 0 && !(wardKnown && isBladeWard(e))
+    && !spells.some((s) => s.n.toLowerCase() === e.name.split(" (")[0].trim().toLowerCase()));
   const fx = cb.effects.map((x, k) => ({ x, k, left: fxLeft(c, x) })).sort((a, b) => b.left - a.left);
   return `<section class="panel">
     <div class="eyebrow"><i></i>Бой</div>
@@ -4909,10 +5076,10 @@ function spellbookBlock(c, known) {
     const openPair = list.find(([, s]) => s.i === spUi.open);
     return `<div class="sbk-row">
       <div class="sbk-l"><b>${l === 0 ? "0" : ROMAN[l]}</b><span>${l === 0 ? "заговоры" : "круг"}</span>${l > 0 && !c.collective ? `<small>${list.filter(([k]) => k.p).length}/${list.length} подг.</small>` : ""}${sl ? `<small>${sl.max - sl.used}/${sl.max} яч.</small>` : ""}</div>
-      <div class="sbk-chips">${list.map(([k, s]) => `<span class="schip ${l === 0 ? "cantrip" : k.p === 2 ? "on always" : k.p ? "on" : ""} ${spUi.open === s.i ? "sel" : ""}">${l > 0 && !k.granted && !c.collective && !s.i.startsWith("kr-") ? `<button class="schip-p" data-action="spell-prep" data-i="${s.i}" aria-pressed="${!!k.p}" aria-label="${prepTitle(k)}: ${esc(s.n)}. Нажмите, чтобы изменить" title="${prepTitle(k)}"><span class="pip ${prepPip(k)}"></span></button>` : ""}<button class="schip-n" data-action="spell-toggle" data-i="${s.i}" title="${esc(s.r)}${s.i.startsWith("kr-") ? " · Обряд Знания" : k.granted ? " · От умения друида" : ""}" aria-expanded="${spUi.open === s.i}">${esc(s.n)}${s.cc ? '<sup title="Концентрация">К</sup>' : ""}${s.rt ? '<sup title="Ритуал">Р</sup>' : ""}</button></span>`).join("")}</div>
+      <div class="sbk-chips">${list.map(([k, s]) => `<span class="schip ${spellColor(c, k)} ${l === 0 ? "cantrip" : k.p === 2 ? "on always" : k.p ? "on" : ""} ${spUi.open === s.i ? "sel" : ""}">${l > 0 && !k.granted && !c.collective && !s.i.startsWith("kr-") ? `<button class="schip-p" data-action="spell-prep" data-i="${s.i}" aria-pressed="${!!k.p}" aria-label="${prepTitle(k)}: ${esc(s.n)}. Нажмите, чтобы изменить" title="${prepTitle(k)}"><span class="pip ${prepPip(k)}"></span></button>` : ""}<button class="schip-n" data-action="spell-toggle" data-i="${s.i}" title="${esc(s.r)}${spellOrigin(c, k) ? " · " + spellOrigin(c, k) : ""}" aria-expanded="${spUi.open === s.i}">${esc(s.n)}${s.cc ? '<sup title="Концентрация">К</sup>' : ""}${s.rt ? '<sup title="Ритуал">Р</sup>' : ""}</button></span>`).join("")}</div>
     </div>${openPair ? `<div class="sbk-det">${mySpellRow(c, openPair[0], openPair[1])}</div>` : ""}`;
   }).join("");
-  return `${c.collective ? "" : `<div class="sbk-sum"><span><span class="pip on"></span>подготовлено <b>${prep}</b></span>${always ? `<span><span class="pip x2"></span>всегда подготовлено <b>${always}</b></span>` : ""}<span><span class="pip"></span>не подготовлено <b>${leveled.length - prep - always}</b></span><span class="muted-s">Ромбик слева: не подготовлено → подготовлено → всегда подготовлено. Название открывает описание</span></div>`}
+  return `${c.collective ? '<div class="sbk-sum spell-key"><span class="patron-spell">The Collective</span><span class="warlock-spell">Колдун</span></div>' : `<div class="sbk-sum"><span><span class="pip on"></span>подготовлено <b>${prep}</b></span>${always ? `<span><span class="pip x2"></span>всегда подготовлено <b>${always}</b></span>` : ""}<span><span class="pip"></span>не подготовлено <b>${leveled.length - prep - always}</b></span><span class="muted-s">Ромбик слева: не подготовлено → подготовлено → всегда подготовлено. Название открывает описание</span></div>`}
     <div class="sbook">${rows}</div>`;
 }
 
@@ -5269,12 +5436,12 @@ document.addEventListener("click", (e) => {
     case "sb-toggle": sb.open = sb.open === a.dataset.i ? null : a.dataset.i; refreshBrowser(); break;
     case "sb-add": {
       const i = a.dataset.i, list = c.spellcasting.spells, idx = list.findIndex((x) => x.i === i);
-      if (druidGrantedSpells(c).includes(i)) break;
+      if (effectiveKnownSpells(c).some((entry) => entry.i === i && entry.granted)) break;
       if (idx >= 0) list.splice(idx, 1);
       else {
         const spell = spellById[i];
         if (!spell) break;
-        if (i.startsWith("kr-") && (!hasKnowledgeRite(c) || spell.l > profBonus(c) || list.filter((s) => s.i.startsWith("kr-")).length >= 4)) break;
+        if (i.startsWith("kr-") && (!hasKnowledgeRite(c) || spell.l > profBonus(c) || (!bonusRitual(c, i) && riteCountFor(c) >= 4))) break;
         list.push({ i, p: !!c.collective || i.startsWith("kr-") });
       }
       touch(c); renderMain(); refreshBrowser(); break;
@@ -5290,7 +5457,7 @@ document.addEventListener("click", (e) => {
       const l = a.dataset.l, sl = c.spellcasting.slots[l], spell = spellById[a.dataset.i];
       if (!sl || sl.used >= sl.max || !spell || spell.i.startsWith("kr-") || num(l) < spell.l) break;
       sl.used++;
-      if (spell.i.startsWith("ll-")) startEffect(c, { name: spell.r || spell.n, dur: spellRounds(spell) });
+      if (spell.i.startsWith("ll-")) spellEffect(c, spell);
       touch(c); spUi.castFor = null; renderMain(); toast(`${spell.r || spell.n}: потрачена ячейка ${l} круга`, "wand"); break;
     }
     case "cast-ritual": spUi.castFor = null; renderMain(); toast("Ритуал: накладывание дольше на 10 минут, ячейка не тратится", "wand"); break;
@@ -5421,8 +5588,7 @@ document.addEventListener("click", (e) => {
     case "cbt-fx-spell": {
       const sp = combatSpell(a.dataset.i);
       if (!sp) break;
-      const name = sp.i === BLADE_WARD.i ? c.features.find(isBladeWard)?.name || sp.r : `${sp.n} (${sp.r})`;
-      if (startEffect(c, { name, dur: spellRounds(sp) })) { touch(c); renderMain(); }
+      if (spellEffect(c, sp)) { touch(c); renderMain(); }
       break;
     }
     case "cbt-fx-add": { const e = [...c.feats, ...c.features].find((x) => x.name === a.dataset.n); if (e && startEffect(c, e)) { touch(c); renderMain(); } break; }
@@ -5548,10 +5714,16 @@ document.addEventListener("click", (e) => {
     }
     case "invocation-open": {
       const name = a.dataset.name;
-      if (c.collective && (availableInvocations(c).includes(name) || c.collective.featInvocation === name)) {
+      if (c.collective && (availableInvocations(c).includes(name) || (isZumaPact(c) && name === "Time Dilation") || c.collective.featInvocation === name)) {
         state.modal = { type: "invocation", name }; renderLayer();
       }
       break;
+    }
+    case "bonus-time": {
+      if (!isZumaPact(c) || state.modal?.type !== "invocation" || state.modal.name !== "Time Dilation"
+          || c.collective.invocations.includes("Time Dilation")) break;
+      c.collective.bonusTime = !c.collective.bonusTime;
+      touch(c); render(); break;
     }
     case "invocation-take": {
       if (!c.collective || state.modal?.type !== "invocation") break;
@@ -5614,7 +5786,8 @@ document.addEventListener("click", (e) => {
       } else {
         if (pact.hourglass !== "active" || pact.timeUsed) break;
         pact.timeUsed = true;
-        startEffect(c, { name: a.dataset.k, dur: 10 });
+        const entry = effectiveKnownSpells(c).find((s) => s.timeKey === a.dataset.k);
+        if (entry && spellById[entry.i]) spellEffect(c, spellById[entry.i]);
         message = `Time Dilation: ${a.dataset.k} без ячейки. Требуется концентрация.`;
       }
       touch(c); render(); toast(message, "pentagram"); break;
