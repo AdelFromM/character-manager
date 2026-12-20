@@ -3248,7 +3248,12 @@ const COLLECTIVE_SPELLS = [
   {"i":"ll-fly","n":"Fly","r":"Полёт","l":3,"s":"transmutation","c":["warlock"],"t":"1 action","tc":"action","rg":"touch","rt":false,"cc":true,"cp":"V S M","du":"up to 10 minutes","d":"You touch a willing creature. The target gains a flying speed of 60 feet for the duration. When the spell ends, the target falls if it is still aloft, unless it can stop the fall.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, you can target one additional creature for each slot level above 3rd.","src":"PHB 2014","m":"a wing feather from any bird"},
   {"i":"ll-gaseous-form","n":"Gaseous Form","r":"Газообразная форма","l":3,"s":"transmutation","c":["warlock"],"t":"1 action","tc":"action","rg":"touch","rt":false,"cc":true,"cp":"V S M","du":"up to 1 hour","d":"You transform a willing creature you touch, along with everything it's wearing and carrying, into a misty cloud for the duration. The spell ends if the creature drops to 0 hit points. An incorporeal creature isn't affected.\nWhile in this form, the target's only method of movement is a flying speed of 10 feet. The target can enter and occupy the space of another creature. The target has resistance to nonmagical damage, and it has advantage on Strength, Dexterity, and Constitution saving throws. The target can pass through small holes, narrow openings, and even mere cracks, though it treats liquids as though they were solid surfaces. The target can't fall and remains hovering in the air even when stunned or otherwise incapacitated.\nWhile in the form of a misty cloud, the target can't talk or manipulate objects, and any objects it was carrying or holding can't be dropped, used, or otherwise interacted with. The target can't attack or cast spells.","h":"","src":"PHB 2014","m":"a bit of gauze and a wisp of smoke"},
   {"i":"ll-hunger-of-hadar","n":"Hunger of Hadar","r":"Hunger of Hadar","l":3,"s":"conjuration","c":["warlock"],"t":"Действие","tc":"action","rg":"120 feet","rt":false,"cc":true,"cp":"См. описание","du":"up to 1 minute","d":"Создаёт сферу радиусом 20 футов. Внутри существа ослеплены, местность труднопроходимая. Холод в начале хода, кислота в конце при провале спасброска Ловкости.","src":"LaserLlama"},
-  {"i":"ll-hypnotic-pattern","n":"Hypnotic Pattern","r":"Гипнотический узор · LL","l":3,"s":"illusion","c":["warlock"],"t":"Действие","tc":"action","rg":"60 feet","rt":false,"cc":true,"cp":"См. описание","du":"up to 1 minute","d":"Узор в кубе 30 футов. При провале спасброска Мудрости цель очарована, недееспособна и имеет скорость 0. Повторный спасбросок в конце хода.","src":"LaserLlama"},
+  {
+    i: "ll-hypnotic-pattern", n: "Hypnotic Pattern", r: "Гипнотический узор · LL", l: 3, s: "illusion", c: ["warlock"],
+    t: "1 action", tc: "action", rg: "60 feet", rt: false, cc: true, cp: "S M", m: "тлеющая палочка благовоний",
+    du: "up to 1 minute", src: "LaserLlama",
+    d: "В пределах 60 футов на мгновение возникает разноцветный узор в кубе со стороной 30 футов. Каждое существо в кубе, увидевшее узор, совершает спасбросок Мудрости. При провале оно очаровано, недееспособно и имеет скорость 0.\nВ конце каждого своего хода цель может повторить спасбросок Мудрости. При успехе эффект для неё заканчивается. Он также прекращается, если цель получает любой урон или другое существо действием выводит её из оцепенения."
+  },
   {"i":"ll-intellect-fortress","n":"Intellect Fortress","r":"Крепость интеллекта","l":3,"s":"abjuration","c":["warlock"],"t":"1 action","tc":"action","rg":"30 feet","rt":false,"cc":true,"cp":"V","du":"up to 1 hour","d":"For the duration, you or one willing creature you can see within range has resistance to psychic damage, as well as advantage on Intelligence, Wisdom, and Charisma saving throws.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, you can target one additional creature for each slot level above 3rd. The creatures must be within 30 feet of each other when you target them.","src":"TCE 2014"},
   {"i":"ll-life-transference","n":"Life Transference","r":"","l":3,"s":"","c":["warlock"],"t":"1 action","tc":"action","rg":"30 feet","rt":false,"cc":false,"cp":"V S","du":"Instantaneous","d":"You sacrifice some of your health to mend another creature's injuries. You take 4d8 necrotic damage, which can't be reduced in any way, and one creature of your choice that you can see within range regains a number of hit points equal to twice the necrotic damage you take.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, the damage increases by 4d8 for each slot level above 3rd.","src":"XGE 2014"},
   {"i":"ll-magic-circle","n":"Magic Circle","r":"Магический круг","l":3,"s":"abjuration","c":["warlock"],"t":"1 minute","tc":"minute","rg":"10 feet","rt":false,"cc":false,"cp":"V S M","du":"1 hour","d":"You create a 10-foot-radius, 20-foot-tall cylinder of magical energy centered on a point on the ground that you can see within range. Glowing runes appear wherever the cylinder intersects with the floor or other surface.\nChoose one or more of the following types of creatures: celestials, elementals, fey, fiends, or undead. The circle affects a creature of the chosen type in the following ways:\nThe creature can't willingly enter the cylinder by nonmagical means. If the creature tries to use teleportation or interplanar travel to do so, it must first succeed on a Charisma saving throw.\nThe creature has disadvantage on attack rolls against targets within the cylinder.\nTargets within the cylinder can't be charmed, frightened, or possessed by the creature.\nWhen you cast this spell, you can elect to cause its magic to operate in the reverse direction, preventing a creature of the specified type from leaving the cylinder and protecting targets outside it.","h":"At Higher Levels\nWhen you cast this spell using a spell slot of 4th level or higher, the duration increases by 1 hour for each slot level above 3rd.","src":"PHB 2014","m":"holy water or powdered silver and iron worth at least 100 gp, which the spell consumes"},
@@ -3378,7 +3383,7 @@ function normalizeCollective(c, raw = c) {
     bindRound: clamp(Math.round(num(saved?.bindRound)), 0, 9999),
     knowledgeRitual: !!saved?.knowledgeRitual,
     zumaReligionCleared: !!saved?.zumaReligionCleared,
-    zumaBook: !!saved?.zumaBook,
+    zumaBook: saved?.zumaBook === 2 ? 2 : saved?.zumaBook ? 1 : 0,
     bonusTime: saved?.bonusTime === true,
   };
   if (isZumaPact(c) && saved?.bonusTime == null && !c.collective.invocations.includes("Time Dilation")) c.collective.bonusTime = true;
@@ -3396,7 +3401,7 @@ function normalizeCollective(c, raw = c) {
   }
 }
 const ZUMA_PATRON = ["ll-witch-bolt", "ll-charm-person", "ll-hold-person", "ll-tasha-s-mind-whip", "ll-fly", "ll-spectral-passage"];
-const ZUMA_WARLOCK = ["ll-invisibility", "ll-mystic-spear", "ll-hypnotic-pattern-phb", "ll-intellect-fortress", "ll-thunder-step",
+const ZUMA_WARLOCK = ["ll-invisibility", "ll-mystic-spear", "ll-hypnotic-pattern", "ll-intellect-fortress", "ll-thunder-step",
   "ll-otherworldly-grasp", "ll-mind-sliver", "ll-minor-illusion"];
 const EXTRA_RITUAL = "kr-speak-with-dead";
 const ZUMA_RITUALS = ["kr-conjure-familiar", "kr-illusory-script", "kr-leomund-s-tiny-hut", "kr-tenser-s-floating-disk", EXTRA_RITUAL];
@@ -3414,11 +3419,24 @@ function migrateSpellChoices(c, raw) {
       if (KNOWLEDGE_RITUALS.some((s) => s.i === "kr-" + id)) migrate("kr-" + id);
     }
   }
-  // Seed the imported warlock once. Subsequent deletions and edits belong to the player.
-  if (!isZumaPact(c) || c.collective.zumaBook) return;
-  c.collective.zumaBook = true;
+  if (!isZumaPact(c) || c.collective.zumaBook === 2) return;
+  // The first release used true for an already seeded book. Upgrade only this spell.
+  const seeded = !!c.collective.zumaBook;
+  c.collective.zumaBook = 2;
+  const pattern = "ll-hypnotic-pattern";
+  let hasPattern = known.some((entry) => entry.i === pattern);
+  for (let i = known.length - 1; i >= 0; i--) {
+    if (!["ll-hypnotic-pattern-phb", "hypnotic-pattern"].includes(known[i].i)) continue;
+    if (hasPattern) known.splice(i, 1);
+    else { known[i].i = pattern; hasPattern = true; }
+  }
+  for (const effect of c.combat.effects) {
+    if (/^Hypnotic Pattern \(Гипнотический узор(?: · 2014)?\)$/.test(effect.name)) {
+      effect.name = `Hypnotic Pattern (${spellById[pattern].r})`;
+    }
+  }
+  if (seeded) return;
   const aliases = {
-    "ll-hypnotic-pattern-phb": ["hypnotic-pattern", "ll-hypnotic-pattern"],
     "kr-conjure-familiar": ["find-familiar", "kr-find-familiar"],
     "kr-leomund-s-tiny-hut": ["tiny-hut"], "kr-tenser-s-floating-disk": ["floating-disk"],
     "kr-illusory-script": ["illusory-script", "ll-illusory-script"], "kr-speak-with-dead": ["speak-with-dead"]
