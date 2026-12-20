@@ -541,6 +541,11 @@ input[type="number"].in { font-family: var(--f-num); font-variant-numeric: tabul
 .irow-main { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 4px; }
 .iico { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
 .iico svg { width: 20px; height: 20px; }
+.irow.loot-bumi .iico {
+  color: color-mix(in srgb, #e99c26 62%, var(--ink));
+  background: color-mix(in srgb, #e99c26 12%, var(--surface));
+  border-color: color-mix(in srgb, #e99c26 56%, var(--line));
+}
 .irow.eq .iico { color: var(--arcane); border-color: color-mix(in srgb, var(--arcane) 50%, var(--line)); box-shadow: 0 0 10px color-mix(in srgb, var(--arcane) 25%, transparent); }
 .qty { display: flex; align-items: center; gap: 2px; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
 .qty span { min-width: 2ch; text-align: center; }
@@ -1767,6 +1772,7 @@ function normalize(raw) {
   updateZumaSheet(c, raw);
   normalizeCollective(c, raw);
   migrateSpellChoices(c, raw);
+  applyBumiLoot(c, raw);
   if (!canFavorRite(c)) for (const e of [...c.features, ...c.feats]) if (e.rite && e.ex) { e.ex = false; setRite(e, true); }
   return c;
 }
@@ -2902,6 +2908,49 @@ function normItem(x) {
 }
 const invUi = { open: null, cat: "", q: "", closed: [] };
 
+const BUMI_TAG = "✦ Добыча · Буми";
+const isBumiLoot = (item) => item.id.startsWith("zuma-bumi-loot-");
+function applyBumiLoot(c, raw) {
+  // Keep the receipt even when every item has been spent, sold or removed.
+  if (raw?.bumiLootAdded === true || c.inventory.some(isBumiLoot) || c.coinLog.some((entry) => entry.note === BUMI_TAG)) {
+    c.bumiLootAdded = true;
+    return;
+  }
+  if (!isZumaPact(c) || !(c.id === "zuma-warlock" || /^Зума(?:\s*[-–—(]\s*(?:колдун|варлок)\)?)?$/i.test(c.name.trim()))) return;
+  const items = [
+    ["arrows", "Орочьи стрелы", "ammo", 8],
+    ["dog-food", "Большая собачья еда", "consumable", 8, "apple"],
+    ["camp", "Спальник и палатка", "gear", 8, "bag", "Один комплект состоит из спальника и палатки."],
+    ["smith", "Инструменты кузнеца", "tool"],
+    ["leather", "Инструменты кожевника", "tool"],
+    ["potter", "Инструменты гончара", "tool"],
+    ["cook", "Инструменты повара", "tool"],
+    ["carver", "Инструменты резчика", "tool"],
+    ["weaver", "Инструменты ткача", "tool"],
+    ["cobbler", "Инструменты сапожника", "tool"],
+    ["harness", "Нормальная шлейка для Буми", "gear", 1, "rope", "Взята из псарни."],
+    ["fire", "Фляга с алхимическим огнём", "consumable", 4, "potion"],
+    ["oil", "Фляга с маслом", "consumable", 10, "potion"],
+    ["rations", "Рацион", "consumable", 22, "apple"],
+    ["poster", "Плакат «Разыскивается» — Уорвил Вилобород", "other", 1, "scroll",
+      "Разыскивается дварф Уорвил Вилобород. Обещанная награда — 500 ЗМ. Плакат немного выцвел на солнце."],
+    ["ring", "Старое медное кольцо", "treasure", 1, "ring",
+      "Медь слегка позеленела от окисления. На внутренней стороне выгравировано «На память от Себ[неразборчиво]»."],
+    ["amulet", "Деревянный амулет Сюнэ", "treasure", 1, "amulet",
+      "На дереве вырезана женская голова с рассыпанными вокруг неё волосами. Лицо выбелено, волосы окрашены охрой. Безошибочно узнаётся символ Сюнэ (Сьюни), богини красоты."]
+  ];
+  for (const [key, name, k, qty = 1, icon = CAT_ICON[k], notes = ""] of items) {
+    c.inventory.push({ ...blankItem(k), id: "zuma-bumi-loot-" + key, name, qty, icon, notes });
+  }
+  const t = Date.now();
+  const receipts = [["gp", 97], ["sp", 80], ["cp", 310]].map(([k, n]) => {
+    c.coins[k] += n;
+    return { t, d: 1, k, n, note: BUMI_TAG };
+  });
+  c.coinLog = [...receipts, ...c.coinLog].slice(0, 30);
+  c.bumiLootAdded = true;
+}
+
 function computedAC(c) {
   const dex = mod(c.abilities.dex);
   const armor = c.inventory.find((x) => x.equipped && x.k === "armor");
@@ -2933,6 +2982,7 @@ function attacksBlock(c) {
 }
 function itemMeta(x) {
   const bits = [CAT_RU[x.k]];
+  if (isBumiLoot(x)) bits.push(BUMI_TAG);
   if (x.k === "weapon") bits.push(`${x.dmg} ${x.dt}`.trim());
   if (x.k === "armor") bits.push("КД " + x.ac);
   if (x.k === "shield") bits.push("+" + x.ac + " КД");
@@ -2947,12 +2997,14 @@ function inventoryBlock(c) {
   const ac = computedAC(c);
   const present = ITEM_CATS.filter(([k]) => inv.some((x) => x.k === k));
   const q = invUi.q.trim().toLowerCase();
-  const catOk = (x) => !invUi.cat || (invUi.cat === "__eq" ? x.equipped || x.attuned : x.k === invUi.cat);
-  const shown = inv.filter((x) => catOk(x) && (!q || (x.name + " " + x.notes).toLowerCase().includes(q)));
+  const hasBumi = inv.some(isBumiLoot);
+  if (!hasBumi && invUi.cat === "__bumi") invUi.cat = "";
+  const catOk = (x) => !invUi.cat || (invUi.cat === "__bumi" ? isBumiLoot(x) : invUi.cat === "__eq" ? x.equipped || x.attuned : x.k === invUi.cat);
+  const shown = inv.filter((x) => catOk(x) && (!q || [x.name, x.notes, isBumiLoot(x) ? BUMI_TAG : ""].join(" ").toLowerCase().includes(q)));
   const rowOf = (x) => {
     const open = invUi.open === x.id;
     const canEquip = ["weapon", "armor", "shield", "magic"].includes(x.k);
-    return `<div class="irow ${x.equipped ? "eq" : ""} ${open ? "open" : ""}">
+    return `<div class="irow ${x.equipped ? "eq" : ""} ${open ? "open" : ""} ${isBumiLoot(x) ? "loot-bumi" : ""}">
       <div class="irow-main">
         <span class="iico">${itemIco(x.icon)}</span>
         <button class="sname" data-action="inv-toggle" data-id="${x.id}" aria-expanded="${open}"><b>${esc(x.name || "Без названия")}</b><span>${esc(itemMeta(x))}</span></button>
@@ -2993,6 +3045,7 @@ function inventoryBlock(c) {
       <label class="search sm">${ico("search")}<span class="sr">Поиск по инвентарю</span><input id="inv-q" data-role="inv-search" placeholder="Поиск" value="${esc(invUi.q)}"></label>
       <div class="chips-row">
         <button class="lchip" data-action="inv-cat" data-k="" aria-pressed="${!invUi.cat}">Все</button>
+        ${hasBumi ? `<button class="lchip" data-action="inv-cat" data-k="__bumi" aria-pressed="${invUi.cat === "__bumi"}">${BUMI_TAG}</button>` : ""}
         <button class="lchip ic" data-action="inv-cat" data-k="__eq" aria-pressed="${invUi.cat === "__eq"}">${ico("check")}Экипировано и под рукой</button>
         ${present.map(([k, n, i]) => `<button class="lchip ic" data-action="inv-cat" data-k="${k}" aria-pressed="${invUi.cat === k}">${itemIco(i)}${n}</button>`).join("")}
       </div>
@@ -5396,7 +5449,7 @@ document.addEventListener("click", (e) => {
       for (let i = 0; i < BSTEPS.length; i++) { const err = bValidate(i); if (err) { bd.step = i; bd.error = err; renderMain(); return; } }
       const nc = buildCharacter(); state.chars[nc.id] = nc; touch(nc); bd = null; openChar(nc.id); toast(`${nc.name || "Герой"} создан`, "sparkle"); break;
     }
-    case "item-new": state.modal = { type: "item", draft: blankItem(invUi.cat || "gear"), editId: null }; renderLayer(); setTimeout(() => $("#it-name")?.focus(), 30); break;
+    case "item-new": state.modal = { type: "item", draft: blankItem(CAT_RU[invUi.cat] ? invUi.cat : "gear"), editId: null }; renderLayer(); setTimeout(() => $("#it-name")?.focus(), 30); break;
     case "item-edit": { const it = c.inventory.find((x) => x.id === a.dataset.id); if (!it) break; state.modal = { type: "item", draft: clone(it), editId: it.id }; renderLayer(); break; }
     case "it-cat": {
       const d = state.modal.draft, k = a.dataset.k;
