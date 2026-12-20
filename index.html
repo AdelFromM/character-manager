@@ -2908,9 +2908,12 @@ function normItem(x) {
 }
 const invUi = { open: null, cat: "", q: "", closed: [] };
 
-const BUMI_TAG = "✦ Добыча · Буми";
+const BUMI_TAG = "✦ Лагерь Орков";
 const isBumiLoot = (item) => item.id.startsWith("zuma-bumi-loot-");
 function applyBumiLoot(c, raw) {
+  for (const entry of c.coinLog) {
+    if (entry.note === "✦ Добыча · Буми") entry.note = BUMI_TAG;
+  }
   // Keep the receipt even when every item has been spent, sold or removed.
   if (raw?.bumiLootAdded === true || c.inventory.some(isBumiLoot) || c.coinLog.some((entry) => entry.note === BUMI_TAG)) {
     c.bumiLootAdded = true;
